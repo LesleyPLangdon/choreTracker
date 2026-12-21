@@ -94,7 +94,8 @@ screen any time to make fresh ones). Then open your test address and sign in:
 - Kids: open the kid's link and type PIN `1234`.
 
 To wipe everything and start over with a fresh demo family: `php /home/YOURUSER/choretracker-test/scripts/reset.php`
-(it refuses to run unless `is_test_site` is `true`).
+(it refuses to run unless `is_test_site` is `true`). The demo kids keep the same links across a reset, so the links already on
+the kids' devices keep working (the kids just sign in with their PIN again). A new link is printed only the first time, or after **New link** on the Kids screen.
 
 ### No Terminal? Use the browser fallback for migrations
 1. In `config.php`, set `'web_migrate' => ['enabled' => true, 'key' => 'PASTE-A-LONG-RANDOM-STRING']`
