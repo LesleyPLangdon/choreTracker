@@ -91,7 +91,7 @@ php /home/YOURUSER/choretracker-test/scripts/seed.php
 screen any time to make fresh ones). Then open your test address and sign in:
 
 - Parents: `test@example.com` or `parent2@example.com` — password `Correct-Horse-42`
-- Kids: open the kid's link and type PIN `1234`.
+- Kids: open `https://YOUR-TEST-SITE/#/k/alex_test` or `https://YOUR-TEST-SITE/#/k/sam_test` and type PIN `1234`. The demo kids always have these simple links, before and after a reset (test site only; real kids get long random links).
 
 To wipe everything and start over with a fresh demo family: `php /home/YOURUSER/choretracker-test/scripts/reset.php`
 (it refuses to run unless `is_test_site` is `true`).

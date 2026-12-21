@@ -55,7 +55,9 @@ final class Seeder
             'INSERT INTO kids (household_id, nickname, avatar, pin_hash, link_token_hash, active, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 1, ?, ?)'
         );
         foreach ([['Alex', '🦊'], ['Sam', '🐼']] as [$nickname, $avatar]) {
-            $token = Tokens::generate('kl_');
+            // TEST SITE ONLY, and only demo kids: a simple, fixed link (alex_test, sam_test) so it never has to be copied or hunted for.
+            // Real kids always get long random links (KidController); this is safe only because the seed refuses to run off the test site.
+            $token = strtolower($nickname) . '_test';
             $kid->execute([$householdId, $nickname, $avatar, password_hash(self::KID_PIN, PASSWORD_DEFAULT), Tokens::hash($token), $now, $now]);
             $links[$nickname] = $token;
             $kidIds[] = (int) $this->pdo->lastInsertId();

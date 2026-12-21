@@ -124,6 +124,20 @@ final class SeedGuardTest extends ApiTestCase
     }
 
     /** The real command-line scripts, run as separate processes, with a config file that is NOT a test site. */
+    public function testDemoKidsHaveSimpleFixedLinksThatSurviveAReset(): void
+    {
+        $seeder = new Seeder($this->pdo, test_config(), $this->clock);
+        $this->assertSame(['Alex' => 'alex_test', 'Sam' => 'sam_test'], $seeder->seed()['kid_links']);
+        $this->assertNotEmpty($this->kidToken('alex_test'));
+        $seeder->reset();
+        $this->assertSame(['Alex' => 'alex_test', 'Sam' => 'sam_test'], $seeder->seed()['kid_links']);
+        $this->assertNotEmpty($this->kidToken('sam_test'), 'same link after a reset');
+        // Real kids still get long random links.
+        [$token] = $this->registerParent('real@example.com');
+        [, $link] = $this->createKid($token, 'Alex');
+        $this->assertGreaterThan(40, strlen($link));
+    }
+
     public function testCommandLineScriptsRefuseWithoutTestSiteFlag(): void
     {
         $db = test_db_settings();
