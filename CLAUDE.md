@@ -52,6 +52,9 @@ On the server, only `web/` is public; `api/`, `db/`, `scripts/`, and `config.php
 - Keep `docs/schema.md` current whenever the schema changes. Update `SETUP.md`/`README.md` if commands change
   (and tell Lesley what you changed in README).
 - Seed/reset scripts must keep refusing to run unless `config.php` has `'is_test_site' => true`.
+- **Never tell Lesley to run `scripts/reset.php` as part of a normal update.** It wipes the whole test database, and she uses the test site for real
+  testing with her family. A normal update is deploy + `migrate.php` only. Reset needs `--yes` (and `--delete-my-testing-data` if the site has been used);
+  if she asks for it, say plainly that it deletes everything first.
 - Optional local preview: copy `config.example.php` to `config.php` (set `is_test_site` true), run
   `php scripts/migrate.php && php scripts/seed.php`, then `scripts/dev-server.sh` → http://127.0.0.1:8080.
 - **At the end of each work session, update the "Where we left off" note below.**

@@ -93,8 +93,11 @@ screen any time to make fresh ones). Then open your test address and sign in:
 - Parents: `test@example.com` or `parent2@example.com` — password `Correct-Horse-42`
 - Kids: open `https://YOUR-TEST-SITE/#/k/alex_test` or `https://YOUR-TEST-SITE/#/k/sam_test` and type PIN `1234`. The demo kids always have these simple links, before and after a reset (test site only; real kids get long random links).
 
-To wipe everything and start over with a fresh demo family: `php /home/YOURUSER/choretracker-test/scripts/reset.php`
-(it refuses to run unless `is_test_site` is `true`).
+**`reset.php` deletes EVERYTHING in the test database** (every account, kid, chore, and balance), so you should rarely need it:
+updating the site only needs `migrate.php`. To start over with a fresh demo family:
+`php /home/YOURUSER/choretracker-test/scripts/reset.php --yes`. Without `--yes` it only shows what it would delete. If the site
+has anything beyond fresh demo data (your own account, other kids, chores done, money moved) it refuses until you add
+`--delete-my-testing-data` as well. It also refuses unless `is_test_site` is `true`.
 
 ### No Terminal? Use the browser fallback for migrations
 1. In `config.php`, set `'web_migrate' => ['enabled' => true, 'key' => 'PASTE-A-LONG-RANDOM-STRING']`

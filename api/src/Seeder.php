@@ -15,6 +15,38 @@ final class Seeder
 
     public function __construct(private PDO $pdo, private Config $config, private Clock $clock) {}
 
+    /** What is in the database right now, in plain words, for the reset script's warning. @return array<string,int> */
+    public function counts(): array
+    {
+        $out = [];
+        foreach (['parents' => 'parents', 'kids' => 'kids', 'chores' => 'chores', 'ledger_entries' => 'money/point entries', 'goals' => 'goals', 'rewards' => 'rewards'] as $table => $label) {
+            $out[$label] = (int) $this->pdo->query("SELECT COUNT(*) FROM `$table`")->fetchColumn();
+        }
+        return $out;
+    }
+
+    /**
+     * Signs that the site is being used for real testing, not just freshly seeded. reset.php refuses to wipe a site like
+     * this unless it is told, in so many words, to delete the testing data.
+     * @return list<string>
+     */
+    public function signsOfRealTesting(): array
+    {
+        $reasons = [];
+        $one = fn (string $sql) => (int) $this->pdo->query($sql)->fetchColumn();
+        if ($one("SELECT COUNT(*) FROM parents WHERE email NOT IN ('test@example.com', 'parent2@example.com')") > 0) {
+            $reasons[] = 'there are accounts other than the two demo parents';
+        }
+        if ($one("SELECT COUNT(*) FROM kids WHERE nickname NOT IN ('Alex', 'Sam')") > 0) {
+            $reasons[] = 'there are kids other than Alex and Sam';
+        }
+        if ($one("SELECT COUNT(*) FROM chore_instances WHERE status IN ('reported_done', 'approved', 'sent_back')") > 0
+            || $one("SELECT COUNT(*) FROM ledger_entries WHERE entry_type <> 'parent_adjustment'") > 0) {
+            $reasons[] = 'chores have been done or approved, or money has moved';
+        }
+        return $reasons;
+    }
+
     /** Wipe all app data (keeps the schema and migration history). */
     public function reset(): void
     {

@@ -46,7 +46,7 @@ The test site can pretend it is any date and time you choose, so you can watch a
 
 **What to know**
 - The simulated clock is **frozen**. It does not tick, so change the line each time you want to move time.
-- Move time **forward**. Days that have already been settled stay settled. To start over, run `php scripts/reset.php` (see `SETUP.md`), then set the time again.
+- Move time **forward**. Days that have already been settled stay settled. To start over, `reset.php` deletes everything in the test database (see `SETUP.md` before using it), then set the time again.
 - Required chores start counting **the day after** a chore is created, so right after a reset, set the time to **tomorrow** to see the lock and unlock rules.
 
 **Try this: watch a day settle**
