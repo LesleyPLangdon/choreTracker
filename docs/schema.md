@@ -7,7 +7,8 @@ Conventions
 - All timestamps are `DATETIME` in **UTC**. Dates and times that are *household-local* (`local_date`, `due_by`,
   `available_from`, challenge window times, `day_end_time`) are stored as plain `DATE`/`TIME` and converted in PHP
   through `HouseholdTime` — never in SQL.
-- Money is stored in **cents**, points as **whole numbers**; both are integers. Currencies never convert.
+- Money is stored in **cents**, points and custom units as **whole numbers**; all are integers. Currencies never convert.
+- A **currency** is a short text key on every table that has one: `points`, `money`, or `unit:<id>` (a household's custom unit, migration `009`). The key is stable across renames; a unit's name lives only in `custom_units`.
 - `days_of_week` is a bitmask: Mon=1, Tue=2, Wed=4, Thu=8, Fri=16, Sat=32, Sun=64 (127 = every day, 31 = weekdays).
   Chores and daily challenges use the same format.
 - CHECK constraints are not used (MySQL 5.7 ignores them). Rules are enforced in PHP.
@@ -30,7 +31,7 @@ Conventions
 ### Chores (`002`, `005`, `006`) — Phase 2 (flow) / Phase 3 (rules)
 | Table | Purpose |
 |---|---|
-| `chores` | **One row per kid.** Assigning one chore to several kids creates copies that share a `group_id`. `value` (nullable), `currency` (`points`/`money`, NULL when no value), `is_required`, `schedule_type` (`daily`/`one_off`), `days_of_week`, `due_date`, `overdue_behavior` (`expire`/`carry_over`), `auto_approve`, `active`. |
+| `chores` | **One row per kid.** Assigning one chore to several kids creates copies that share a `group_id`. `value` (nullable), `currency` (a currency key, NULL when no value), `is_required`, `schedule_type` (`daily`/`one_off`), `days_of_week`, `due_date`, `overdue_behavior` (`expire`/`carry_over`), `auto_approve`, `active`. |
 | `chore_slots` | Every chore has ≥1 slot (label, `sort_order`, optional `available_from`, optional `due_by`, household-local). `active` (migration 005): removing a slot deactivates it so instances and ledger history are never lost to the cascade. |
 | `chore_instances` | One per **slot** per kid per household-local date (`UNIQUE(slot_id, local_date)`). `status`: `assigned`, `reported_done`, `approved`, `sent_back`, `missed`, `expired`. Also `reported_at` (UTC), `is_late`, `approved_by_parent_id` (NULL + `approved` = auto-approved), `approved_at`, `sent_back_at` + `send_back_note` (migration 005: the optional note shown to the kid), `is_back_filled`, and a snapshot of `value`/`currency` so later chore edits don't rewrite earnings already promised. |
 | `kid_days` | Per kid per household-local date: `locked` / `unlocked` / `forfeited`, plus override info (`override_by_parent_id`, `override_note`, `overridden_at`). |
@@ -205,7 +206,7 @@ reach any bucket. Reversals also work across buckets: forfeiting an unlocked day
 (refused if any was spent or moved), and undoing an approval takes the money back in the proportions the day was split.
 - **Savings** is long-term: the kid sees it but can't move it. A parent's **Mark transferred** is a `payout_transfer` out of Savings.
 - **Giving**: **Mark given** is a `payout_transfer` out of Giving.
-- **Payout** (money only): `payout_transfer` out of Spending, never more than the balance.
+- **Payout** (money and custom units, never points): `payout_transfer` out of Spending, never more than the balance.
 - **Adjustments** (`parent_adjustment`, note required) can target Spending, Savings or Giving and never go below zero.
 
 **Goals.** A goal's money sits in the `goal` bucket tagged with `goal_id`; its balance is `SUM(amount)` for that goal. A kid's goal
@@ -234,6 +235,18 @@ back). A parent can mark any period earned or missed, and marks earned ones deli
 **Currencies a kid sees.** There is no per-kid currency setting. `Money\Currencies` says a kid uses a currency if they have an active
 chore, any ledger entry, a live or used goal, or a non-zero Savings/Giving setting in it. A kid's screens show only those currencies,
 and Savings/Giving rows only once a percentage is set or something is in them.
+
+**Custom units (Phase 4.5, migration `009`).** `custom_units` (`id`, `household_id`, `name` ≤ 30 chars, `active`, `created_at`, `removed_at`) holds a
+household's own units (e.g. "Robux", "minutes"). The `currency` column of `chores`, `chore_instances`, `goals`, `rewards`, `reward_requests`,
+`ledger_entries` and `bucket_settings` changed from `ENUM('points','money')` to `VARCHAR(20)` holding the key `points`, `money` or `unit:<id>`
+(existing rows are untouched). A unit works like money (pending → unlock → Savings/Giving split → Spending, goals, rewards, payouts) but in
+whole numbers and under its own name. Rules live in two places: `Money\Currency` (pure: is it points, does it use cents, does it allow payouts,
+maximum amounts, display order) and `Money\Units` (create / rename / remove, name rules, the plan limit in `Money\Plans::maxCustomUnits`, and
+`requireUsable()`, which every write goes through to check that a unit belongs to the household and is still active). **Remove** hides the
+unit from new chores, goals, rewards and bucket settings and keeps its history; it is refused while an active chore, an active reward, or a
+live goal (requested, active, reached) uses it. A removed unit's leftover balances stay visible (and can be adjusted or paid out) until they
+are all zero. Every signed-in response carries a `units` list (`key`, `name`, `active`) so the front end can word amounts; a kid only gets
+the units that kid uses.
 
 **Approvals list.** Items: `chore`, `goal_request`, `goal_change`, `goal_reached`, `reward_request`, `reward_delivery`,
 `challenge_earned` (all counted in the badge) and `day_waiting` (a summary of already-counted chores, not counted again).

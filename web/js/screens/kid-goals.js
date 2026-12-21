@@ -1,5 +1,6 @@
 import { api } from '../api.js';
-import { h, mount, field, errorBox, showError, clearError, toast, formDialog, formatValue, parseAmount, amountToInput, progress, siteLink, amountsText } from '../ui.js';
+import { h, mount, field, errorBox, showError, clearError, toast, formDialog, formatValue, parseAmount, amountToInput, progress, siteLink, amountsText, amountError } from '../ui.js';
+import { currencyChoices, currencyLabel, usesCents } from '../units.js';
 
 const kid = { as: 'kid' };
 
@@ -31,7 +32,7 @@ export async function render(root) {
     const open = g.status === 'active' || g.status === 'reached';
     const moveDialog = (action) => attempt(async () => {
       const toIn = action === 'in';
-      const fields = [{ name: 'amount', label: toIn ? 'How much to add?' : 'How much?', inputmode: 'decimal', placeholder: g.currency === 'money' ? '2.00' : '10' }];
+      const fields = [{ name: 'amount', label: toIn ? 'How much to add?' : 'How much?', inputmode: 'decimal', placeholder: usesCents(g.currency) ? '2.00' : '10' }];
       if (action === 'transfer') fields.unshift({ name: 'to', label: 'Move it to which goal?', type: 'select', value: others[0].id, options: others.map((o) => [o.id, o.name]) });
       const done = await formDialog({
         title: { in: `Add to ${g.name}`, out: `Take out of ${g.name}`, transfer: `Move from ${g.name}` }[action],
@@ -39,7 +40,7 @@ export async function render(root) {
         fields, submitLabel: 'Move it',
         onSubmit: async (v) => {
           const amount = parseAmount(v.amount, g.currency);
-          if (amount === null || amount < 1) throw new Error(g.currency === 'money' ? 'Enter an amount like 2.00.' : 'Enter a whole number.');
+          if (amount === null || amount < 1) throw new Error(usesCents(g.currency) ? 'Enter an amount like 2.00.' : 'Enter a whole number.');
           await api('POST', `/kid/goals/${g.id}/move`, { action, amount, ...(action === 'transfer' ? { to_goal_id: Number(v.to) } : {}) }, kid);
         },
       });
@@ -66,7 +67,7 @@ export async function render(root) {
             submitLabel: 'Save',
             onSubmit: async (v) => {
               const target = parseAmount(v.target, g.currency);
-              if (target === null || target < 1) throw new Error('Enter the price like 20.00.');
+              if (target === null || target < 1) throw new Error(amountError(g.currency).replace('the amount', 'the price'));
               await api('PUT', `/kid/goals/${g.id}`, { name: v.name, target, link: v.link.trim() === '' ? null : v.link.trim() }, kid);
             },
           });
@@ -83,12 +84,17 @@ export async function render(root) {
       mount(formBox, h('h2', {}, 'New goal'), h('p', { class: 'muted', style: 'margin:0' }, 'You can save for one goal at a time right now. Finish or cancel your current goal to start another.'));
       return;
     }
-    const currencies = data.currencies.length ? data.currencies : ['points', 'money'];
+    // A removed unit's leftover still shows in Spending, but it can't be used for a new goal.
+    const usable = data.currencies.filter((c) => currencyChoices().includes(c));
+    const currencies = usable.length ? usable : ['points', 'money'];
     const formError = errorBox();
     const name = h('input', { maxlength: 100, placeholder: 'New game', autocomplete: 'off', required: true });
-    const currency = h('select', {}, currencies.map((c) => h('option', { value: c }, c === 'money' ? 'Money ($)' : 'Points')));
+    const currency = h('select', {}, currencies.map((c) => h('option', { value: c }, currencyLabel(c))));
     const price = h('input', { inputmode: 'decimal', placeholder: '20.00', autocomplete: 'off', required: true });
     const link = h('input', { placeholder: 'https://… (optional)', autocomplete: 'off' });
+    const syncPlaceholder = () => { price.placeholder = usesCents(currency.value) ? '20.00' : '400'; };
+    currency.addEventListener('change', syncPlaceholder);
+    syncPlaceholder();
     const form = h('form', {}, field('What are you saving for?', name),
       currencies.length > 1 ? field('Saved in', currency) : null, field('Price', price), field('Link to it (optional)', link), formError,
       h('button', { type: 'submit', class: 'block' }, 'Ask a parent'));
@@ -97,7 +103,7 @@ export async function render(root) {
       clearError(formError);
       try {
         const amount = parseAmount(price.value, currency.value);
-        if (amount === null || amount < 1) throw new Error(currency.value === 'money' ? 'Enter the price like 20.00.' : 'Enter the price as a whole number.');
+        if (amount === null || amount < 1) throw new Error(amountError(currency.value).replace('the amount', 'the price'));
         await api('POST', '/kid/goals', { name: name.value, currency: currency.value, target: amount, link: link.value.trim() === '' ? null : link.value.trim() }, kid);
         toast('Sent to a parent!');
         await load();

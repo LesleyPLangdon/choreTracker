@@ -15,12 +15,16 @@ final class Activity
 {
     private const MAX_GROUPS = 300;
 
-    public function __construct(private PDO $pdo, private Clock $clock, private ChoreService $chores) {}
+    /** @var array<string,string> currency key => its current name, for the household being worded (units are shown by name, never copied) */
+    private array $unitNames = [];
+
+    public function __construct(private PDO $pdo, private Clock $clock, private ChoreService $chores, private Units $units) {}
 
     /** @return list<array{at:string, at_local:string, kind:string, text:string}> newest first */
     public function forKid(int $householdId, int $kidId, bool $forKid = false, int $days = 30): array
     {
         $time = $this->chores->householdTime($householdId);
+        $this->unitNames = $this->units->names($householdId);
         $since = $this->clock->in("-$days days");
         $stmt = $this->pdo->prepare('SELECT * FROM ledger_entries WHERE kid_id = ? AND created_at >= ? ORDER BY id');
         $stmt->execute([$kidId, $since]);
@@ -177,7 +181,13 @@ final class Activity
 
     private function amt(int $amount, string $currency): string
     {
-        return $currency === 'money' ? '$' . number_format($amount / 100, 2) : $amount . ($amount === 1 ? ' point' : ' points');
+        if (Currency::usesCents($currency)) {
+            return '$' . number_format($amount / 100, 2);
+        }
+        if (Currency::isPoints($currency)) {
+            return $amount . ($amount === 1 ? ' point' : ' points');
+        }
+        return $amount . ' ' . ($this->unitNames[$currency] ?? 'units');
     }
 
     /** Like amt(), but a bare "13" for points inside "13 to Spending" would read oddly, so keep the unit. */

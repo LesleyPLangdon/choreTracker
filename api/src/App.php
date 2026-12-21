@@ -15,6 +15,7 @@ use App\Controllers\KidController;
 use App\Controllers\MoneyController;
 use App\Controllers\RewardController;
 use App\Controllers\RulesController;
+use App\Controllers\UnitController;
 use App\Controllers\StatusController;
 use App\Http\ApiException;
 use App\Http\Request;
@@ -69,14 +70,34 @@ final class App
             if ($request->method === 'OPTIONS') {
                 return new Response(204, [], $cors);
             }
+            $this->auth->context = null;
             $response = $this->router->dispatch($request);
-            return new Response($response->status, $response->data, $cors + $response->headers);
+            return new Response($response->status, $this->withUnits($response), $cors + $response->headers);
         } catch (ApiException $e) {
             return new Response($e->status, ['error' => $e->getMessage()] + $e->extra, $this->corsHeaders($request));
         } catch (\Throwable $e) {
             error_log('Chore Tracker error: ' . $e);
             return new Response(500, ['error' => 'Something went wrong on our side.'], $this->corsHeaders($request));
         }
+    }
+
+    /**
+     * Every signed-in response carries the household's custom units (key, current name, active), so the front end can
+     * word any amount without a second call, and a rename shows up on the next response. A parent gets every unit
+     * (removed ones too); a kid gets only the units that kid uses, so they never see a unit they have nothing to do with.
+     */
+    private function withUnits(Response $response): array
+    {
+        $ctx = $this->auth->context;
+        if ($ctx === null || $response->status >= 300 || $response->data === [] || array_is_list($response->data)) {
+            return $response->data;
+        }
+        $units = $this->services->units->list($ctx['household_id'], true);
+        if ($ctx['kid_id'] !== null) {
+            $inUse = $this->services->currencies->inUse($ctx['kid_id']);
+            $units = array_values(array_filter($units, fn ($u) => in_array($u['key'], $inUse, true)));
+        }
+        return $response->data + ['units' => array_map(fn ($u) => ['key' => $u['key'], 'name' => $u['name'], 'active' => $u['active']], $units)];
     }
 
     private function corsHeaders(Request $request): array
@@ -113,6 +134,7 @@ final class App
         $rewardCtl = new RewardController(...$args, ...[$sv]);
         $challengeCtl = new ChallengeController(...$args, ...[$sv]);
         $moneyCtl = new MoneyController(...$args, ...[$sv]);
+        $unitCtl = new UnitController(...$args, ...[$sv]);
         $r = $this->router;
 
         $r->add('POST', '/register', [$account, 'register']);
@@ -128,6 +150,11 @@ final class App
         $r->add('DELETE', '/invites/{id}', [$invites, 'revoke']);
         $r->add('GET', '/invite/{token}', [$invites, 'preview']);
         $r->add('POST', '/invite/{token}/accept', [$invites, 'accept']);
+
+        $r->add('GET', '/units', [$unitCtl, 'index']);
+        $r->add('POST', '/units', [$unitCtl, 'create']);
+        $r->add('PUT', '/units/{id}', [$unitCtl, 'rename']);
+        $r->add('DELETE', '/units/{id}', [$unitCtl, 'remove']);
 
         $r->add('GET', '/kids', [$kids, 'index']);
         $r->add('POST', '/kids', [$kids, 'create']);

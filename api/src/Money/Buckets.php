@@ -10,7 +10,7 @@ use PDO;
 /** Savings % and Giving % per kid, per currency, and the split taken off the top when earnings unlock. */
 final class Buckets
 {
-    public function __construct(private PDO $pdo, private Clock $clock) {}
+    public function __construct(private PDO $pdo, private Clock $clock, private Units $units) {}
 
     /** @return array{savings_pct:int, giving_pct:int} (0/0 when nothing is set) */
     public function percentages(int $kidId, string $currency): array
@@ -21,17 +21,26 @@ final class Buckets
         return $row ? ['savings_pct' => (int) $row['savings_pct'], 'giving_pct' => (int) $row['giving_pct']] : ['savings_pct' => 0, 'giving_pct' => 0];
     }
 
-    /** Both currencies, for the parent's kid settings. */
+    /** Points, money, and the household's active custom units, for the parent's kid settings (removed units drop out). */
     public function all(int $kidId): array
     {
-        return ['points' => $this->percentages($kidId, 'points'), 'money' => $this->percentages($kidId, 'money')];
+        $out = [];
+        foreach ($this->units->activeKeys($this->householdOf($kidId)) as $currency) {
+            $out[$currency] = $this->percentages($kidId, $currency);
+        }
+        return $out;
+    }
+
+    private function householdOf(int $kidId): int
+    {
+        $stmt = $this->pdo->prepare('SELECT household_id FROM kids WHERE id = ?');
+        $stmt->execute([$kidId]);
+        return (int) $stmt->fetchColumn();
     }
 
     public function set(int $kidId, string $currency, int $savings, int $giving): void
     {
-        if (!in_array($currency, ['points', 'money'], true)) {
-            throw new ApiException(422, 'Choose points or money.');
-        }
+        $this->units->requireUsable($currency, $this->householdOf($kidId));
         if ($savings < 0 || $giving < 0 || $savings > 100 || $giving > 100 || $savings + $giving > 100) {
             throw new ApiException(422, 'Savings and Giving must be between 0 and 100 percent, and together no more than 100.');
         }

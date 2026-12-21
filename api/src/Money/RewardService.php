@@ -14,15 +14,13 @@ use PDO;
  */
 final class RewardService
 {
-    private const MAX_PRICE = ['points' => 1000000, 'money' => 10000000];
-
-    public function __construct(private PDO $pdo, private Clock $clock, private Ledger $ledger, private GoalService $goals) {}
+    public function __construct(private PDO $pdo, private Clock $clock, private Ledger $ledger, private GoalService $goals, private Units $units) {}
 
     // ---- the parent's rewards -------------------------------------------------------------------
 
     public function listForParent(int $householdId): array
     {
-        $stmt = $this->pdo->prepare('SELECT * FROM rewards WHERE household_id = ? AND active = 1 ORDER BY currency DESC, cost, name');
+        $stmt = $this->pdo->prepare('SELECT * FROM rewards WHERE household_id = ? AND active = 1 ORDER BY ' . Currency::orderSql('currency') . ', cost, name');
         $stmt->execute([$householdId]);
         return array_map(fn ($r) => $this->json($r), $stmt->fetchAll());
     }
@@ -63,7 +61,7 @@ final class RewardService
              WHERE r.household_id = ? AND r.active = 1
                AND (NOT EXISTS (SELECT 1 FROM reward_kids rk WHERE rk.reward_id = r.id)
                     OR EXISTS (SELECT 1 FROM reward_kids rk WHERE rk.reward_id = r.id AND rk.kid_id = ?))
-             ORDER BY r.currency DESC, r.cost, r.name"
+             ORDER BY " . Currency::orderSql('r.currency') . ", r.cost, r.name"
         );
         $stmt->execute([$householdId, $kidId]);
         $out = [];
@@ -319,12 +317,9 @@ final class RewardService
         if ($name === '' || mb_strlen($name) > 100) {
             throw new ApiException(422, 'Give the reward a name (up to 100 characters).');
         }
-        $currency = $in['currency'] ?? 'points';
-        if (!in_array($currency, ['points', 'money'], true)) {
-            throw new ApiException(422, 'Choose points or money.');
-        }
+        $currency = $this->units->requireUsable($in['currency'] ?? Currency::POINTS, $householdId);
         $cost = $in['cost'] ?? null;
-        if (!is_int($cost) || $cost < 1 || $cost > self::MAX_PRICE[$currency]) {
+        if (!is_int($cost) || $cost < 1 || $cost > Currency::maxAmount($currency)) {
             throw new ApiException(422, 'Enter a price greater than zero.');
         }
         $kidIds = [];

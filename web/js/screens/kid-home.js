@@ -1,6 +1,7 @@
 import { api, session } from '../api.js';
 import { h, mount, errorBox, showError, clearError, balanceText, formatClock, formatDay, formatValue, progress, amountsText } from '../ui.js';
 import { choreTitle, choreTags } from '../chore-parts.js';
+import { currencyChoices } from '../units.js';
 
 /** The kid's day: lock status, today's chores, Done / Undo, what they've earned, and their Spending balance. */
 export async function render(root) {
@@ -53,9 +54,10 @@ export async function render(root) {
 
   // Spending, then the goal bars, then Savings and Giving (read-only). Only the currencies this kid uses.
   function paintMoney(sum, earned) {
-    const used = Object.fromEntries(sum.currencies.map((c) => [c, earned[c] || 0]));
+    // "Earned today" skips a removed unit (it can't be earned anymore); its leftover still shows in Spending.
+    const used = Object.fromEntries(sum.currencies.filter((c) => currencyChoices().includes(c)).map((c) => [c, earned[c] || 0]));
     mount(moneyBox,
-      sum.currencies.length ? h('div', { class: 'balance' }, h('span', {}, 'Earned today'), h('strong', {}, amountsText(used))) : null,
+      Object.keys(used).length ? h('div', { class: 'balance' }, h('span', {}, 'Earned today'), h('strong', {}, amountsText(used))) : null,
       h('div', { class: 'balance' }, h('span', {}, 'Spending'), h('strong', {}, amountsText(sum.spending) || '0')),
       Object.keys(sum.savings).length ? h('div', { class: 'balance' }, h('span', { class: 'kv' }, 'Savings'), h('strong', {}, amountsText(sum.savings))) : null,
       Object.keys(sum.giving).length ? h('div', { class: 'balance' }, h('span', { class: 'kv' }, 'Giving'), h('strong', {}, amountsText(sum.giving))) : null);

@@ -5,38 +5,34 @@ namespace App\Chores;
 
 use App\Http\ApiException;
 use App\HouseholdTime;
+use App\Money\Currency;
+use App\Money\Units;
 use App\Support\Validate;
 
 /** Validates the chore form (create and edit) and turns it into clean values. */
 final class ChoreInput
 {
     public const MAX_SLOTS = 6;
-    public const MAX_POINTS = 100000;
-    public const MAX_CENTS = 1000000; // $10,000
 
     /**
      * @return array{title:string, value:?int, currency:?string, schedule_type:string, days_of_week:int,
      *               due_date:?string, auto_approve:int, is_required:int, overdue_behavior:string,
      *               slots:list<array{id:?int,label:string,available_from:?string,due_by:?string}>}
      */
-    public static function clean(array $in, HouseholdTime $time): array
+    public static function clean(array $in, HouseholdTime $time, Units $units, int $householdId): array
     {
         $title = Validate::name((string) ($in['title'] ?? ''), 'Chore name', 100);
 
-        // Value: a whole number (points) or cents (money). No value = no currency.
+        // Value: a whole number (points or a custom unit) or cents (money). No value = no currency.
         $value = null;
         $currency = null;
         $rawValue = $in['value'] ?? null;
         if ($rawValue !== null && $rawValue !== '' && $rawValue !== 0) {
-            $currency = $in['currency'] ?? null;
-            if (!in_array($currency, ['points', 'money'], true)) {
-                throw new ApiException(422, 'Choose points or money for the value.');
-            }
+            $currency = $units->requireUsable($in['currency'] ?? null, $householdId, true, 'Choose what the value is in (points, money, or one of your units).');
             if (!is_int($rawValue) || $rawValue < 1) {
                 throw new ApiException(422, 'The value must be a whole number greater than zero.');
             }
-            $max = $currency === 'points' ? self::MAX_POINTS : self::MAX_CENTS;
-            if ($rawValue > $max) {
+            if ($rawValue > Currency::maxChoreValue($currency)) {
                 throw new ApiException(422, 'That value is too large.');
             }
             $value = $rawValue;

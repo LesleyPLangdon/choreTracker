@@ -66,7 +66,7 @@ final class Seeder
     }
 
     /**
-     * Demo chores and money. Kid 1 (Alex) uses points AND money; kid 2 (Sam) uses points only. Everyday chores are for
+     * Demo chores and money. Kid 1 (Alex) uses points, money, and the custom units "minutes" and "Robux" (plus a removed unit with a small leftover); kid 2 (Sam) uses points only. Everyday chores are for
      * both kids; the money jobs and the challenge chores are Alex's.
      */
     private function seedChores(int $householdId, array $kidIds, int $parentId): void
@@ -94,6 +94,16 @@ final class Seeder
         $make(['title' => 'Get dressed', 'days' => [1, 2, 3, 4, 5]], $alexOnly);
         $make(['title' => 'Pack backpack', 'days' => [1, 2, 3, 4, 5]], $alexOnly);
 
+        // Custom units (Phase 4.5). Alex uses both; Sam stays points-only and never sees them.
+        $minutes = $sv->units->create($householdId, 'minutes')['key'];
+        $robux = $sv->units->create($householdId, 'Robux')['key'];
+        $make(['title' => 'Read 20 minutes', 'value' => 20, 'currency' => $minutes], $alexOnly);
+        $make(['title' => 'Clean out the car', 'schedule_type' => 'one_off', 'value' => 400, 'currency' => $robux], $alexOnly);
+        // A removed unit with a small leftover, to try "the leftover stays visible so a parent can pay it out".
+        $gems = $sv->units->create($householdId, 'Gems')['key'];
+        $sv->wallet->adjust($householdId, $parentId, $alex, 'spending', $gems, 15, 'Leftover from a unit that was removed');
+        $sv->units->remove($householdId, (int) substr($gems, 5));
+
         // Alex: 10% Savings and 10% Giving on money; nothing on points.
         $sv->buckets->set($alex, 'money', 10, 10);
 
@@ -106,6 +116,8 @@ final class Seeder
         $sv->goals->create($householdId, $alex, ['name' => 'New game', 'currency' => 'money', 'target' => 2000], $parentId);
         $sv->goals->create($householdId, $alex, ['name' => 'Baseball bat', 'currency' => 'money', 'target' => 4500,
             'link' => 'https://www.dickssportinggoods.com/p/example-baseball-bat'], $parentId);
+
+        $sv->goals->create($householdId, $alex, ['name' => 'Robux bundle', 'currency' => $robux, 'target' => 1000], $parentId);
 
         // The two example challenges, for Alex.
         $group = function (string $title) {

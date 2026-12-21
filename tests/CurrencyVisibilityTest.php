@@ -96,12 +96,13 @@ final class CurrencyVisibilityTest extends MoneyTestCase
         $sam = $this->kidToken($result['kid_links']['Sam']);
         $a = $this->ok($this->call('GET', '/kid/summary', [], $alex))['summary'];
         $s = $this->ok($this->call('GET', '/kid/summary', [], $sam))['summary'];
-        $this->assertSame(['points', 'money'], $a['currencies']);
+        // Phase 4.5 seed: Alex also uses minutes (unit:1) and Robux (unit:2), and still has a leftover in the removed Gems (unit:3).
+        $this->assertSame(['points', 'money', 'unit:1', 'unit:2', 'unit:3'], $a['currencies']);
         $this->assertSame(['points'], $s['currencies']);
         $this->assertStringNotContainsString('money', json_encode($s));
         $this->assertSame(['money' => 0], $a['savings']);
         $this->assertSame(['money' => 0], $a['giving']);
-        $this->assertCount(2, $a['goals']);
+        $this->assertCount(3, $a['goals']);
         $this->assertTrue($a['has_rewards']);
         $this->assertTrue($a['has_challenges']);
         $this->assertSame([], $s['goals']);

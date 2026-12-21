@@ -215,6 +215,22 @@ final class DayRules
         return $out;
     }
 
+    /**
+     * The "locked" amounts shown to a person: points and money always, plus any custom unit with something locked.
+     * @param array<string,int> $pending currency => net pending amount
+     * @return array<string,int>
+     */
+    public static function lockedAmounts(array $pending): array
+    {
+        $out = ['points' => max(0, $pending['points'] ?? 0), 'money' => max(0, $pending['money'] ?? 0)];
+        foreach ($pending as $currency => $amount) {
+            if (!isset($out[$currency]) && $amount > 0) {
+                $out[$currency] = $amount;
+            }
+        }
+        return $out;
+    }
+
     /** @return array{created_by_type:string, created_by_id?:int} */
     private function by(?int $parentId): array
     {

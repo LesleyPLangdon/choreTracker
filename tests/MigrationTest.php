@@ -18,6 +18,14 @@ final class MigrationTest extends ApiTestCase
         $this->assertSame([], (new Migrator($this->pdo, dirname(__DIR__) . '/db/migrations'))->run());
     }
 
+    public function testCurrencyColumnsAreKeysNotAFixedList(): void
+    {
+        foreach (['chores', 'chore_instances', 'goals', 'rewards', 'reward_requests', 'ledger_entries', 'bucket_settings'] as $table) {
+            $type = $this->pdo->query("SELECT DATA_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '$table' AND COLUMN_NAME = 'currency'")->fetchColumn();
+            $this->assertSame('varchar', strtolower((string) $type), $table);
+        }
+    }
+
     public function testOneInstancePerSlotPerDate(): void
     {
         [$token, $body] = $this->registerParent();

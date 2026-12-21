@@ -6,12 +6,13 @@ namespace App\Chores;
 use App\Clock;
 use App\Http\ApiException;
 use App\HouseholdTime;
+use App\Money\Units;
 use PDO;
 
 /** Creating, listing, editing, and removing chores (the parent's side). */
 final class ChoreService
 {
-    public function __construct(private PDO $pdo, private Clock $clock) {}
+    public function __construct(private PDO $pdo, private Clock $clock, private Units $units) {}
 
     public function householdTime(int $householdId): HouseholdTime
     {
@@ -31,7 +32,7 @@ final class ChoreService
      */
     public function create(int $householdId, array $body): array
     {
-        $data = ChoreInput::clean($body, $this->householdTime($householdId));
+        $data = ChoreInput::clean($body, $this->householdTime($householdId), $this->units, $householdId);
         $kidIds = $this->validKids($householdId, $body['kid_ids'] ?? null);
         $groupId = bin2hex(random_bytes(16));
         $now = $this->clock->nowSql();
@@ -73,7 +74,7 @@ final class ChoreService
     {
         $chore = $this->find($householdId, $choreId);
         $time = $this->householdTime($householdId);
-        $data = ChoreInput::clean($body, $time);
+        $data = ChoreInput::clean($body, $time, $this->units, $householdId);
         if ($data['schedule_type'] !== $chore['schedule_type']) {
             throw new ApiException(422, "You can't switch a chore between repeating and one time. Remove it and add a new one.");
         }

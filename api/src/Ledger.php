@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App;
 
+use App\Money\Currency;
 use PDO;
 
 /**
@@ -12,7 +13,6 @@ use PDO;
  */
 final class Ledger
 {
-    public const CURRENCIES = ['points', 'money'];
     public const BUCKETS = ['pending', 'spending', 'savings', 'giving', 'goal'];
     public const TYPES = ['earning', 'unlock', 'bucket_split', 'forfeit', 'goal_transfer',
         'reward_redemption', 'payout_transfer', 'parent_adjustment'];
@@ -25,8 +25,17 @@ final class Ledger
      */
     public function append(int $householdId, int $kidId, string $currency, string $bucket, string $type, int $amount, array $ref = []): int
     {
-        if (!in_array($currency, self::CURRENCIES, true) || !in_array($bucket, self::BUCKETS, true) || !in_array($type, self::TYPES, true)) {
+        if (!Currency::wellFormed($currency) || !in_array($bucket, self::BUCKETS, true) || !in_array($type, self::TYPES, true)) {
             throw new \InvalidArgumentException('Invalid ledger currency, bucket, or entry type.');
+        }
+        // A custom unit must belong to this household (it may be a removed unit: leftover balances can still be paid out).
+        $unitId = Currency::unitId($currency);
+        if ($unitId !== null) {
+            $owns = $this->pdo->prepare('SELECT 1 FROM custom_units WHERE id = ? AND household_id = ?');
+            $owns->execute([$unitId, $householdId]);
+            if (!$owns->fetchColumn()) {
+                throw new \InvalidArgumentException('That unit does not belong to this household.');
+            }
         }
         $this->pdo->prepare(
             'INSERT INTO ledger_entries (household_id, kid_id, currency, bucket, entry_type, amount, local_date,

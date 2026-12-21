@@ -18,7 +18,7 @@ final class GoalService
     private const LIVE = ['requested', 'active', 'reached'];
     private const MAX_TARGET = 1000000; // whole points, or cents
 
-    public function __construct(private PDO $pdo, private Clock $clock, private Ledger $ledger) {}
+    public function __construct(private PDO $pdo, private Clock $clock, private Ledger $ledger, private Units $units) {}
 
     // ---- reading ---------------------------------------------------------------------------------
 
@@ -100,7 +100,7 @@ final class GoalService
     public function create(int $householdId, int $kidId, array $in, ?int $parentId, ?int $rewardId = null): array
     {
         $name = $this->name($in['name'] ?? '');
-        $currency = $this->currency($in['currency'] ?? '');
+        $currency = $this->units->requireUsable($in['currency'] ?? '', $householdId);
         $target = $this->target($in['target'] ?? null);
         $link = Links::clean($in['link'] ?? null);
         return Locks::kid($this->pdo, $kidId, function () use ($householdId, $kidId, $name, $currency, $target, $link, $parentId, $rewardId) {
@@ -442,14 +442,6 @@ final class GoalService
             throw new ApiException(422, 'Give the goal a name (up to 100 characters).');
         }
         return $name;
-    }
-
-    private function currency(mixed $v): string
-    {
-        if (!in_array($v, ['points', 'money'], true)) {
-            throw new ApiException(422, 'Choose points or money.');
-        }
-        return $v;
     }
 
     private function target(mixed $v): int
