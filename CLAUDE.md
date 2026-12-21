@@ -82,7 +82,7 @@ Decisions made where the prompt was silent (flagged to Lesley): a challenge wind
 counts everything reported inside it; a daily window must end the same day; challenges can be created and removed but not edited; the
 split is applied to each unlock and rounds down; the kid's Goals link always shows and Rewards/Challenges only if there are any; a goal
 or reward-request denial keeps the kid's money untouched; a reached goal returns to active if money is taken out of it.
-**Phase 4.5 (Custom units) is built and tested in the cloud environment, but NOT yet deployed to the test site.**
+**Phase 4.5 (Custom units) is built and tested in the cloud environment; Lesley is deploying it to the test site.**
 Parents can add their own units (e.g. "Robux", "minutes") in Settings → Units. A unit works like money (pending → unlock → Savings/Giving split
 → Spending, goals, rewards, payouts, adjustments, overrides, back-fill, forfeits, activity list) but in whole numbers, under its own name.
 Migration `009` adds `custom_units` and changes the 7 `currency` ENUM columns to `VARCHAR(20)` holding a key (`points`, `money`, `unit:<id>`); existing
@@ -91,8 +91,9 @@ via `Plans::maxCustomUnits`, `requireUsable()` on every write) are the central c
 `amountToInput`) are the front-end side, fed by the `units` list that every signed-in API response carries. Payout is now `POST /kids/{id}/payout`
 with a `currency` (money by default; points are refused). 252 PHPUnit tests pass (MariaDB 10.11 + PHP 8.3 in the cloud; not yet run on
 MySQL 5.7/PHP 8.4); the screens were also clicked through in a real browser against the seed data.
-**The test site needs migration 009** (`php scripts/migrate.php`); run `php scripts/reset.php` to get the new demo data (wipes the demo data and
-prints new kid links).
+**Phase 4.5 is merged (PR #5).** The test site needs migration 009 (`php scripts/migrate.php`). Do NOT tell Lesley to reset to get the new demo data:
+she tests on that site with her family; she can add units herself in Settings → Units. The demo kids now have simple fixed links (`#/k/alex_test`,
+`#/k/sam_test`, PR #6), and `reset.php` needs `--yes` (plus `--delete-my-testing-data` if the site has been used).
 Decisions made where the prompt was silent (flagged to Lesley): a removed unit's name can be reused by a new unit (names only have to be unique
 among active units); "live goal" for the removal block means requested, active or reached; removing a unit also clears its Savings/Giving
 percentages (its balances stay); a kid's "Earned today" skips a removed unit; reward lists now sort points, money, then units (the old ENUM sort put
