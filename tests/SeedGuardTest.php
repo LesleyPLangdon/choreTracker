@@ -63,7 +63,7 @@ final class SeedGuardTest extends ApiTestCase
         $sam = $this->kidToken($result['kid_links']['Sam']);
         $day = $this->kidList($alex);
         $this->assertSame(
-            ['Brush teeth / Morning', 'Brush teeth / Evening', 'Feed the fish', 'Get dressed', 'Make bed', 'Pack backpack', 'Rake the front yard', 'Walk the dog / Morning', 'Walk the dog / Evening'],
+            ['Brush teeth / Morning', 'Brush teeth / Evening', 'Clean out the car', 'Feed the fish', 'Get dressed', 'Make bed', 'Pack backpack', 'Rake the front yard', 'Read 20 minutes', 'Walk the dog / Morning', 'Walk the dog / Evening'],
             array_values(array_filter($this->titles($day), fn ($t) => true))
         );
         $byTitle = [];
@@ -73,18 +73,28 @@ final class SeedGuardTest extends ApiTestCase
         $this->assertSame([10, 'points'], [$byTitle['Make bed']['value'], $byTitle['Make bed']['currency']]);
         $this->assertSame([50, 'money'], [$byTitle['Walk the dog/Morning']['value'], $byTitle['Walk the dog/Morning']['currency']]);
         $this->assertSame([500, 'money'], [$byTitle['Rake the front yard']['value'], $byTitle['Rake the front yard']['currency']]);
+        // Phase 4.5: Alex's custom-unit chores.
+        $units = array_column($this->pdo->query('SELECT name, id, active FROM custom_units')->fetchAll(), null, 'name');
+        $this->assertSame(['minutes', 'Robux', 'Gems'], array_keys($units));
+        $this->assertSame([20, 'unit:' . $units['minutes']['id']], [$byTitle['Read 20 minutes']['value'], $byTitle['Read 20 minutes']['currency']]);
+        $this->assertSame([400, 'unit:' . $units['Robux']['id']], [$byTitle['Clean out the car']['value'], $byTitle['Clean out the car']['currency']]);
+        $this->assertSame([1, 1, 0], [(int) $units['minutes']['active'], (int) $units['Robux']['active'], (int) $units['Gems']['active']], 'Gems was removed');
+        $this->assertSame(15, (int) $this->pdo->query("SELECT SUM(amount) FROM ledger_entries WHERE currency = 'unit:{$units['Gems']['id']}'")->fetchColumn(), 'a leftover to pay out');
         $this->assertNull($byTitle['Brush teeth/Morning']['value']);
         $this->assertSame('08:00', $byTitle['Brush teeth/Morning']['due_by']);
         $this->assertTrue($byTitle['Feed the fish']['auto_approve']);
         $this->assertSame('Sunday', date('l', strtotime($byTitle['Rake the front yard']['due_date'])));
         $this->assertGreaterThanOrEqual($day['today'], $byTitle['Rake the front yard']['due_date']);
-        $this->assertSame(7, $this->countRows('SELECT COUNT(DISTINCT group_id) FROM chores'));
-        $this->assertSame(10, $this->countRows('SELECT COUNT(*) FROM chores'));
+        $this->assertSame(9, $this->countRows('SELECT COUNT(DISTINCT group_id) FROM chores'));
+        $this->assertSame(12, $this->countRows('SELECT COUNT(*) FROM chores'));
         $this->assertSame(1, $this->countRows("SELECT COUNT(*) FROM chores WHERE title = 'Walk the dog'"), 'money jobs are Alex\'s only');
 
         // Sam: points only, no goals or challenges.
         $samTitles = $this->titles($this->kidList($sam));
         $this->assertSame(['Brush teeth / Morning', 'Brush teeth / Evening', 'Feed the fish', 'Make bed'], $samTitles);
+        $samSummary = $this->call('GET', '/kid/summary', [], $sam)[1];
+        $this->assertSame(['points'], $samSummary['summary']['currencies'], 'Sam never sees minutes, Robux, or money');
+        $this->assertSame([], $samSummary['units']);
 
         // Required: Make bed and both Brush teeth slots.
         $this->assertSame(['Brush teeth', 'Make bed'], $this->pdo->query("SELECT DISTINCT title FROM chores WHERE is_required = 1 ORDER BY title")->fetchAll(\PDO::FETCH_COLUMN));
@@ -96,7 +106,7 @@ final class SeedGuardTest extends ApiTestCase
         $this->assertSame([['Ice cream trip', 200], ['Pick the movie', 50], ['Stay up 30 minutes late', 100]],
             array_map(fn ($r) => [$r['name'], (int) $r['cost']], $this->pdo->query("SELECT name, cost FROM rewards ORDER BY name")->fetchAll()));
         $goals = $this->pdo->query("SELECT name, currency, target, status, link FROM goals ORDER BY id")->fetchAll();
-        $this->assertSame([['New game', 'money', 2000, 'active', null], ['Baseball bat', 'money', 4500, 'active', 'https://www.dickssportinggoods.com/p/example-baseball-bat']],
+        $this->assertSame([['New game', 'money', 2000, 'active', null], ['Baseball bat', 'money', 4500, 'active', 'https://www.dickssportinggoods.com/p/example-baseball-bat'], ['Robux bundle', 'unit:' . $units['Robux']['id'], 1000, 'active', null]],
             array_map(fn ($g) => [$g['name'], $g['currency'], (int) $g['target'], $g['status'], $g['link']], $goals));
         $challenges = $this->pdo->query('SELECT reward_name, repeat_type, target_count FROM challenges ORDER BY id')->fetchAll();
         $this->assertSame([['Open gym', 'weekly', 7], ['30 minutes of TV after school', 'daily', 3]], array_map(fn ($c) => [$c['reward_name'], $c['repeat_type'], (int) $c['target_count']], $challenges));
