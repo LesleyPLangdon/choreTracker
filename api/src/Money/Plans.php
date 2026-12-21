@@ -11,4 +11,13 @@ final class Plans
     {
         return $plan === 'free' ? 1 : 25;
     }
+
+    /**
+     * How many custom units (beyond points and money) a household can have at once. Removed units don't count.
+     * Free = 1 is a placeholder until free vs. paid is decided.
+     */
+    public static function maxCustomUnits(string $plan): int
+    {
+        return $plan === 'free' ? 1 : 10;
+    }
 }

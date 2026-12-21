@@ -321,7 +321,7 @@ final class Overrides
             'can_forfeit' => $canEdit && $status !== 'forfeited',
             'chores' => $chores,
             'earned' => $earnedOut,
-            'locked' => ['points' => max(0, $pending['points'] ?? 0), 'money' => max(0, $pending['money'] ?? 0)],
+            'locked' => DayRules::lockedAmounts($pending),
             'events' => array_map(fn ($e) => [
                 'action' => $e['action'], 'note' => $e['note'], 'by' => $e['display_name'],
                 'at_local' => $time->utcToLocal($e['created_at']), 'instance_id' => $e['instance_id'] !== null ? (int) $e['instance_id'] : null,

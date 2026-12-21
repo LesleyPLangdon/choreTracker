@@ -7,6 +7,8 @@ use App\Clock;
 use App\Http\ApiException;
 use App\HouseholdTime;
 use App\Ledger;
+use App\Money\Currencies;
+use App\Money\Currency;
 use App\Rules\DayRules;
 use DateTimeImmutable;
 use DateTimeZone;
@@ -25,6 +27,7 @@ final class InstanceService
         private ChoreService $chores,
         private InstanceCreator $creator,
         private DayRules $rules,
+        private Currencies $currencies,
     ) {}
 
     // ---- creating today's instances ---------------------------------------------------------------
@@ -84,13 +87,14 @@ final class InstanceService
         ];
     }
 
-    /** Spending balances per currency (computed from the ledger). */
+    /** Spending balances per currency: points and money always, plus the custom units this kid uses (from the ledger). */
     public function spending(int $kidId): array
     {
-        return [
-            'points' => $this->ledger->balance($kidId, 'points', 'spending'),
-            'money' => $this->ledger->balance($kidId, 'money', 'spending'),
-        ];
+        $out = [];
+        foreach (array_unique(array_merge(['points', 'money'], array_filter($this->currencies->inUse($kidId), [Currency::class, 'isCustom']))) as $currency) {
+            $out[$currency] = $this->ledger->balance($kidId, $currency, 'spending');
+        }
+        return $out;
     }
 
     /**
@@ -129,7 +133,7 @@ final class InstanceService
         return [
             'status' => $status,
             'required_left' => $status === 'locked' ? $left : [],
-            'locked' => ['points' => max(0, $pending['points'] ?? 0), 'money' => max(0, $pending['money'] ?? 0)],
+            'locked' => DayRules::lockedAmounts($pending),
         ];
     }
 
@@ -197,7 +201,7 @@ final class InstanceService
                 'kid' => ['id' => (int) $d['kid_id'], 'nickname' => $d['nickname'], 'avatar' => $d['avatar']],
                 'date' => $d['local_date'],
                 'to_check' => (int) $toCheck->fetchColumn(),
-                'locked' => ['points' => max(0, $pending['points'] ?? 0), 'money' => max(0, $pending['money'] ?? 0)],
+                'locked' => DayRules::lockedAmounts($pending),
                 'counted' => false,
             ];
         }

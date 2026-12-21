@@ -17,6 +17,9 @@ final class Auth
     /** @var (callable(int):void)|null runs after every successful sign-in check, with the household id */
     private $afterAuthenticate = null;
 
+    /** The household and kid (if any) of the most recent successful authenticate(); App uses it to attach the household's units to the response. */
+    public ?array $context = null;
+
     public function __construct(private PDO $pdo, private Clock $clock) {}
 
     /** Register a callback for every authenticated request (used to settle ended days on demand). */
@@ -71,7 +74,7 @@ final class Auth
         if ($this->afterAuthenticate !== null) {
             ($this->afterAuthenticate)((int) $row['household_id']);
         }
-        return [
+        return $this->context = [
             'token_id' => (int) $row['id'],
             'household_id' => (int) $row['household_id'],
             'parent_id' => $row['parent_id'] !== null ? (int) $row['parent_id'] : null,

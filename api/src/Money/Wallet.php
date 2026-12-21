@@ -14,26 +14,36 @@ use PDO;
  */
 final class Wallet
 {
-    private const MAX = ['points' => 1000000, 'money' => 10000000];
+    public function __construct(private PDO $pdo, private Clock $clock, private Ledger $ledger, private Units $units) {}
 
-    public function __construct(private PDO $pdo, private Clock $clock, private Ledger $ledger) {}
-
-    /** @return array<string,array<string,int>> bucket => currency => balance */
+    /**
+     * Points, money, and every custom unit the household has (removed ones too, so leftovers can be seen and paid out).
+     * @return array<string,array<string,int>> bucket => currency => balance
+     */
     public function balances(int $kidId): array
     {
+        $household = $this->pdo->prepare('SELECT household_id FROM kids WHERE id = ?');
+        $household->execute([$kidId]);
+        $keys = array_merge([Currency::POINTS, Currency::MONEY], array_column($this->units->list((int) $household->fetchColumn(), true), 'key'));
         $out = [];
         foreach (['spending', 'savings', 'giving'] as $bucket) {
-            foreach (['points', 'money'] as $currency) {
+            foreach ($keys as $currency) {
                 $out[$bucket][$currency] = $this->ledger->balance($kidId, $currency, $bucket);
             }
         }
         return $out;
     }
 
-    /** "I gave her $5": money only, out of Spending, never more than the balance. */
-    public function payOut(int $householdId, int $parentId, int $kidId, int $cents, ?string $note): array
+    /**
+     * "I gave her $5", "she used 30 minutes": money and custom units, out of Spending, never more than the balance.
+     * Points never have payouts (they leave through rewards, goals, or adjustments). A removed unit can still be paid out.
+     */
+    public function payOut(int $householdId, int $parentId, int $kidId, string $currency, int $amount, ?string $note): array
     {
-        return $this->move($householdId, $parentId, $kidId, 'money', 'spending', $cents, 'payout', $note, 'payout');
+        if (Currency::isPoints($currency)) {
+            throw new ApiException(422, "Points can't be paid out. Kids spend them on rewards and goals.");
+        }
+        return $this->move($householdId, $parentId, $kidId, $currency, 'spending', $amount, 'payout', $note, 'payout');
     }
 
     /** The parent moved Savings into a real savings account. */
@@ -54,8 +64,8 @@ final class Wallet
         if (!in_array($bucket, ['spending', 'savings', 'giving'], true)) {
             throw new ApiException(422, 'Choose Spending, Savings, or Giving.');
         }
-        $this->checkCurrency($currency);
-        if ($amount === 0 || abs($amount) > self::MAX[$currency]) {
+        $this->checkCurrency($currency, $householdId);
+        if ($amount === 0 || abs($amount) > Currency::maxAmount($currency)) {
             throw new ApiException(422, 'Enter an amount to add or subtract.');
         }
         $note = trim($note);
@@ -76,8 +86,8 @@ final class Wallet
 
     private function move(int $householdId, int $parentId, int $kidId, string $currency, string $bucket, int $amount, string $action, ?string $note, string $label): array
     {
-        $this->checkCurrency($currency);
-        if ($amount < 1 || $amount > self::MAX[$currency]) {
+        $this->checkCurrency($currency, $householdId);
+        if ($amount < 1 || $amount > Currency::maxAmount($currency)) {
             throw new ApiException(422, 'Enter an amount greater than zero.');
         }
         $note = $note !== null ? trim($note) : null;
@@ -96,11 +106,10 @@ final class Wallet
         });
     }
 
-    private function checkCurrency(string $currency): void
+    /** Any of the household's units, removed ones included (their leftover balances can still be paid out or adjusted). */
+    private function checkCurrency(string $currency, int $householdId): void
     {
-        if (!in_array($currency, ['points', 'money'], true)) {
-            throw new ApiException(422, 'Choose points or money.');
-        }
+        $this->units->requireUsable($currency, $householdId, false);
     }
 
     private function locked(int $kidId, callable $fn): mixed

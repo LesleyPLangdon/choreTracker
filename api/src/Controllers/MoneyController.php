@@ -52,8 +52,9 @@ final class MoneyController extends BaseController
     {
         $ctx = $this->parent($r);
         $kidId = $this->kid($ctx['household_id'], (int) $p['id']);
-        foreach (['points', 'money'] as $currency) {
-            $in = $r->input($currency);
+        $input = $r->body;
+        foreach (array_keys($input) as $currency) {
+            $in = $input[$currency];
             if (is_array($in)) {
                 $s = $in['savings_pct'] ?? 0;
                 $g = $in['giving_pct'] ?? 0;
@@ -70,7 +71,9 @@ final class MoneyController extends BaseController
     {
         $ctx = $this->parent($r);
         $kidId = $this->kid($ctx['household_id'], (int) $p['id']);
-        return new Response(200, ['balances' => $this->services->wallet->payOut($ctx['household_id'], $ctx['parent_id'], $kidId, $this->amount($r), $this->note($r))]);
+        // Money unless a custom unit is named (points are refused by the wallet).
+        $currency = (string) $r->input('currency', 'money');
+        return new Response(200, ['balances' => $this->services->wallet->payOut($ctx['household_id'], $ctx['parent_id'], $kidId, $currency, $this->amount($r), $this->note($r))]);
     }
 
     public function savingsTransfer(Request $r, array $p): Response

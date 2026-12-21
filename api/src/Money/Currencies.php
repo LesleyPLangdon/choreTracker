@@ -11,18 +11,34 @@ use PDO;
  */
 final class Currencies
 {
-    public function __construct(private PDO $pdo) {}
+    public function __construct(private PDO $pdo, private Units $units) {}
 
-    /** @return list<string> in display order: points, then money */
+    /** @return list<string> in display order: points, money, then custom units in the order they were created */
     public function inUse(int $kidId): array
     {
+        $household = $this->pdo->prepare('SELECT household_id FROM kids WHERE id = ?');
+        $household->execute([$kidId]);
+        $householdId = (int) $household->fetchColumn();
         $out = [];
-        foreach (['points', 'money'] as $currency) {
+        foreach ([Currency::POINTS, Currency::MONEY] as $currency) {
             if ($this->uses($kidId, $currency)) {
                 $out[] = $currency;
             }
         }
+        foreach ($this->units->list($householdId, true) as $unit) {
+            // A removed unit only shows while the kid still has something in it (so a parent can pay it out).
+            if ($unit['active'] ? $this->uses($kidId, $unit['key']) : $this->hasBalance($kidId, $unit['key'])) {
+                $out[] = $unit['key'];
+            }
+        }
         return $out;
+    }
+
+    private function hasBalance(int $kidId, string $currency): bool
+    {
+        $stmt = $this->pdo->prepare('SELECT 1 FROM ledger_entries WHERE kid_id = ? AND currency = ? GROUP BY bucket HAVING SUM(amount) <> 0 LIMIT 1');
+        $stmt->execute([$kidId, $currency]);
+        return (bool) $stmt->fetchColumn();
     }
 
     public function uses(int $kidId, string $currency): bool
@@ -43,7 +59,7 @@ final class Currencies
         return false;
     }
 
-    /** Keep only the in-use currencies of a ['points' => .., 'money' => ..] map. */
+    /** Keep only the in-use currencies of a currency => amount map. */
     public function only(int $kidId, array $byCurrency): array
     {
         return array_intersect_key($byCurrency, array_flip($this->inUse($kidId)));

@@ -191,9 +191,10 @@ final class BucketsTest extends MoneyTestCase
         [$status] = $this->parentCall('POST', "/kids/{$this->kidId}/payout", ['amount' => 301]);
         $this->assertSame(422, $status, 'more than Spending');
         [$status] = $this->parentCall('POST', "/kids/{$this->kidId}/payout", ['currency' => 'points', 'amount' => 10]);
-        $this->assertSame(200, $status, 'a "currency" field is ignored: payouts are always money');
+        // Phase 4.5: a payout names its currency (money by default, or a custom unit); points are refused outright.
+        $this->assertSame(422, $status, 'points have no payouts');
         $this->assertBuckets(['spending' => 40], 'points', 'so points never leave through a payout');
-        $this->assertBuckets(['spending' => 290], 'money');
+        $this->assertBuckets(['spending' => 300], 'money');
     }
 
     // ---- adjustments in any bucket -----------------------------------------------------------------------
