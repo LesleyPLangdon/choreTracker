@@ -38,6 +38,7 @@
   2. Chores — create/schedule (incl. slots and times), kid "done," undo, approve / send back (with note) / auto-approve, approvals list, available-from, late flag, earnings recorded as pending. *(Prompt: docs/prompts/phase-2.md)*
   3. Rules — required chores, lock/unlock, end-of-day forfeit, overdue/expire, back-fill, override.
   4. Money flow — buckets, Spending, goals, rewards, challenges.
+  4.5. Custom units — replace the fixed points/money list with household currencies (see 2). Planned Dec 21; build before gamification.
   5. Polish — PWA install, theme.
 
 ## 1. Platform & access
@@ -58,6 +59,16 @@
 - **Rounding:** points are whole numbers. Money is stored in cents. When bucket percentages don't divide evenly, the remainder goes to Spending.
 - **How families use them (Nov 24):** a common pattern is **points for everyday expectations** (make bed, brush teeth, homework), spent on rewards, and **money for extra jobs** (raking leaves, cleaning cabinets), saved, put toward goals, or paid out.
 - **Different kids can use different currencies** (a 5-year-old on points only, a 12-year-old earning money). No per-kid currency setting: a kid's screens show a currency only if that kid has a chore, balance, goal, or bucket setting in it.
+- *Gamification adds a separate game-points balance — see 15.*
+- **Custom units (decided Dec 21):** parents can create their own unit (e.g., Robux, screen-time minutes).
+  - **A custom unit works like money:** it's distributed and used outside the app, so it has **payouts**, and its chores get the optional **Game points** field. Differences from money: **whole numbers** and **its own name**. **Name only, no emoji** (decided Dec 21) — we can't pick an emoji when we don't know what the unit will be.
+  - Example: screen-time minutes earned minute-for-minute for reading, paid out when used, instead of being a reward.
+  - Buckets still exist per kid per unit but default to 0%, so no extra settings.
+  - **Households can have more than one custom unit;** the number allowed is a paid-tier factor (free count decided with free vs. paid).
+  - Build note: currency is currently a fixed `ENUM('points','money')` in 7 columns and ~20 code files, so this is a core ledger change → its own phase (4.5).
+  - **Rename and remove (decided Dec 21):** renaming is allowed any time (history shows the new name). Removing works like removing a chore: the unit is hidden from new chores, goals, and rewards, and its history is kept.
+  - **Build defaults (Dec 21, can change):** free plan allows 1 custom unit until free vs. paid is decided; a unit can't be removed while an active chore, reward, or live goal uses it; kids' leftover balances in a removed unit stay visible so a parent can pay them out.
+  - Phase 4.5 prompt: `docs/prompts/phase-4-5.md`.
 
 ## 3. Where earnings go
 **Order of operations:**
@@ -70,7 +81,7 @@
 3. The remainder lands in the kid's **Spending** balance.
 4. The kid **moves from Spending into goals** when they choose (envelope-style). This decides "what goes in which pile" when there are multiple goals.
 - **Forfeited days never reach the buckets.**
-- **Payouts (decided Nov 24):** money only. The parent records a payout ("I gave her $5"), which comes out of Spending. Points leave through rewards, goals, or parent adjustments.
+- **Payouts (decided Nov 24; custom units added Dec 21):** money and custom units only. The parent records a payout ("I gave her $5", "she used 30 minutes"), which comes out of Spending. Points leave through rewards, goals, or parent adjustments.
 - Parents can adjust any bucket with a note, never below zero.
 - Both parents and kids see a plain-language **activity list** built from the ledger.
 - *Later/paid idea:* kid-set auto-split into goals.
@@ -164,7 +175,7 @@
 - Parents can **back-fill** past days ("it was done, we just didn't tap it"); back-filling a required chore unlocks that day's earnings.
 
 ## 10. Parent override — universal rule
-- **A parent can override anything**, always (approvals, forfeits, missed chores, late flags, balances, goals, rewards, challenges).
+- **A parent can override anything**, always (approvals, forfeits, missed chores, late flags, balances, goals, rewards, challenges, game points, rank).
 
 ## 11. Notifications
 - **No push notifications in v1.** When they come, web push for the installed web app may cover it without a store app (see 14).
@@ -179,8 +190,11 @@
 - Principle: Free is genuinely useful for one family; paid adds scale, convenience, and fun.
 - **Lesley's instinct (Nov 24): don't limit the number of kids; limit features.**
 - Decided: goals (1 active free / several paid). Basic rewards list and challenges are in v1.
-- Candidates for paid: multiple goals, extra themes, kid auto-split, longer history, a fuller rewards store, more active challenges, special-use-case settings under "More options," and **gamification** (see 14).
-- The smaller ideas need to be filled in before free vs. paid is decided. Plan: after Phase 4, make a solid plan for the extras, then decide free vs. paid.
+- **Extras sorted into three groups (decided Nov 25)** — use these when deciding tiers:
+  1. **Unfinished pieces (all plans; not really extras):** editing challenges; "today only" schedule changes (only if real use shows the need); push notifications for the installed web app.
+  2. **Scale & convenience (natural paid):** multiple goals, more than one custom unit, kid auto-split, longer history, more active challenges, shared "whoever does it first" chores, special-use-case settings under "More options."
+  3. **Fun (paid layer families want rather than need):** gamification (see 15), extra themes, a fuller rewards store, age-based layouts.
+- Planning order: gamification first (Lesley thinks it will make a difference with her daughter), then the other groups, then free vs. paid.
 - Existing tier names from her other apps (Free → Plus → Plenty) may or may not carry over.
 
 ## 14. Extras & business (planning after Phase 4)
@@ -189,21 +203,44 @@
   - **A kid's icon should open straight to that kid's PIN screen** (install from the kid's link). Test on a real iPhone.
   - **Notifications don't require a store app:** iPhone supports web push for home-screen web apps (iOS 16.4+). Revisit when notifications come up.
   - A store app (e.g., Capacitor wrapper) stays possible later for discovery; the API-first design keeps that door open.
-- **Gamification (Nov 24):** avatars the kid can **earn or buy skins for**, and/or **play games with**. Certainly a paid feature; Lesley wants to start on it soon.
 - **Sites:** keep the current Bluehost test site as **Lesley's family's own site** (also used to try improvements); make a **new site for distribution**.
 - **Name (chosen Nov 24): First Mate.** Working subtitle: **"Chores you steer together"** (fits the App Store's 30-character limit).
   - Why: the parent is captain (sets the course, can override anything); the kid is first mate (real responsibility, steers their own day, more of the wheel over time). Ties to the Staying at the Helm philosophy: "Being in the loop means you check. Being at the helm means you decide."
   - Candidate tagline: "You set the course. They learn to steer." Earlier candidate: "Earn it, then unlock it."
-  - **Gamification fits the name:** avatar as a crew member, skins as uniforms and gear, ranks that grow with responsibility (Deckhand → Able Seaman → First Mate), challenges as voyages, goals as treasure. This should shape the Phase 5 visual theme.
   - **Before committing:** existing App Store apps already use "First Mate" (two boating apps, and Mercury Marine's "1st-Mate" boat system), so the store listing needs a longer unique name (e.g., "First Mate: Family Chores"). Check the domain, App Store/Google Play, and a USPTO trademark search.
+
+## 15. Gamification (planning started Nov 25; paid feature)
+- **Concept:** avatar as a crew member, gear/skins as uniforms and equipment, ranks that grow with responsibility (Deckhand → Able Seaman → First Mate), challenges as voyages, goals as treasure. Shapes the Phase 5 visual theme.
+- **No mini-games for now (Nov 25):** expensive to build and maintain, and they compete with rewards that are often screen time. Ranks, voyages, and treasure are the game layer until real use says otherwise.
+- **Gear (decided Nov 25):** rank unlocks which gear is available; the kid buys unlocked gear with **game points**. Money never buys gear.
+- **Game points (decided Nov 25):**
+  - A **separate balance.** Spending game points never touches regular points, and vice versa.
+  - **Points chores:** game points always equal the chore's points (no extra field).
+  - **Money chores:** an optional **Game points** field, shown only when gamification is on; blank = none (e.g., walk the dog = $1 + 10 game points). This replaces the earlier "game points for finishing all chores" idea.
+  - **Added when the chore is approved**, not on unlock, so a kid sees right away that one more chore buys something ("if I walk the dog, I can buy it").
+  - Full amount; buckets don't apply.
+  - **Independent of forfeits** (like challenges): a forfeited day loses real earnings but keeps game points. Rank is what rewards responsibility.
+  - **Undoing an approval takes the game points back.** If already spent, the game balance can go below zero, and no gear can be bought until it's positive again.
+- **Rank (decided Nov 25):**
+  - Counts **total unlocked days**, not streaks (no cliff for sick days, vacations, or time at another household).
+  - A day counts only if **at least one of the kid's chores was approved** that day (so automatically unlocked empty days don't count).
+  - **Rank never goes down.** A forfeited day just doesn't add. Parents can adjust (override).
+  - **Fixed ladder, no settings:** about 5–6 ranks; first promotion in about a week, later ones take longer. **First Mate is the top rank** (the parent is always Captain). After First Mate, the kid keeps earning small extras (e.g., stars on the rank).
+  - Exact rank names and spacing get decided with the gear design, since rank decides which gear unlocks.
+- **Later (after the build):** parent guidance — not rules — suggesting a weekly range of points that keeps the game fun.
+- **Avatar (decided Dec 21):** **built from parts** (what Lesley's daughter wants, worth the extra work). **Start still (no movement)**, but design the parts so movement can be added later. It shows in the **kid's profile** for sure; more places are possible add-ons later (e.g., a dog-walking reminder showing her avatar walking the family dog).
+- **Open (next up):**
+  - Gear design (its own conversation): catalog, prices, which rank unlocks what; rank names and spacing; how avatar parts are made so gear fits every combination.
 
 ## v1 scope
 **In:** household with multiple parents + time zone; kid profiles with link + PIN; chores (daily with day picker, one-off with due date, slots with optional available-from and soft due-by times, points or money); completion/approval flow with per-chore auto-approve; late flag; required chores with lock/unlock and forfeit; overdue behavior; back-fill; parent override; buckets; Spending; one goal per kid; rewards (parent-defined, kid requests, parent approves); challenges (one-time, daily, or weekly windows); in-app approval list; one theme; plan field.
 
-**Later:** multiple goals, extra themes, age-based layouts, kid auto-split, fuller rewards store, shared chores, "today only" schedule changes, special-use-case settings, push notifications (with phone app), longer history, billing.
+**Later:** multiple goals, extra themes, age-based layouts, kid auto-split, fuller rewards store, shared chores, "today only" schedule changes, special-use-case settings, push notifications (with phone app), longer history, billing, gamification.
 
 ## Open / next up
 - **Name:** First Mate (chosen Nov 24); subtitle and availability checks pending.
 - **Phases 1–3:** built, merged, and deployed to the test site (Phase 3 merged Nov 23).
-- **Phase 4:** built (PR #4, Nov 24), including the settle-failure warning. Next: merge, deploy, run migrations 007 and 008 and the reset, and test with the family.
-- **After Phase 4:** plan the extras (gamification and the smaller ideas), then decide free vs. paid.
+- **Phase 4:** built, merged (PR #4, Nov 24), and deployed to the test site with migrations 007 and 008 run (confirmed Dec 21). Next: test with the family.
+- **Custom units (Phase 4.5):** decided Dec 21 (see 2); prompt written. Next: run it in Claude Code.
+- **Gamification:** gear design conversation next (see 15).
+- **Extras planning (started Nov 25):** gamification first — gear, game points, and rank decided; see 15 for what's next. Then the other extras groups (13), then free vs. paid.
