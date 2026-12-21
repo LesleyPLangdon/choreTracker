@@ -64,7 +64,7 @@ shown only when created or reset (only its hash is stored). `scripts/deploy-cpan
 `.htaccess` (cPanel keeps the PHP version there). A failed settle is logged and skipped, sets `households.settle_failed_at`
 (migration `007`), and parents see "Some past days couldn't be updated — tell Lesley" on Home until a later settle succeeds.
 
-**Phase 4 (Money flow) is built and tested in the cloud environment, but NOT yet deployed to the test site.**
+**Phase 4 (Money flow) is built, merged (PR #4) and deployed to the test site (migrations 007 and 008).**
 Done: migration `008`; `App\Services` container; Savings/Giving split in `DayRules::moveToSpending` (with reversals across all
 buckets); `Money\Buckets`, `Wallet` (payout, mark transferred/given, adjust any bucket), `GoalService` (requests, links, pending
 changes, moves in/out/between, reached, used, cancel, plan limit via `Plans`), `RewardService` (visibility, request/approve/deny/cancel/
@@ -75,10 +75,25 @@ Challenges / Activity screens; parent Money screen per kid, Rewards, Challenges 
 Giving % on the Kids screen. Seed: Alex uses points and money (10% Savings, 10% Giving on money), Sam points only, three rewards, two goals
 (one with a link), the two example challenges; the demo household is on the `plus` plan so several goals can be tried. 234 PHPUnit tests
 pass (MariaDB 10.11 + PHP 8.3 in the cloud; not yet run on MySQL 5.7/PHP 8.4).
-**The test site needs migration 008** (`php scripts/migrate.php`); run `php scripts/reset.php` to get the Phase 4 demo data (it wipes the
-demo data and prints new kid links).
 Decisions made where the prompt was silent (flagged to Lesley): a challenge window that was already open when the challenge was created
 counts everything reported inside it; a daily window must end the same day; challenges can be created and removed but not edited; the
 split is applied to each unlock and rounds down; the kid's Goals link always shows and Rewards/Challenges only if there are any; a goal
 or reward-request denial keeps the kid's money untouched; a reached goal returns to active if money is taken out of it.
+**Phase 4.5 (Custom units) is built and tested in the cloud environment, but NOT yet deployed to the test site.**
+Parents can add their own units (e.g. "Robux", "minutes") in Settings → Units. A unit works like money (pending → unlock → Savings/Giving split
+→ Spending, goals, rewards, payouts, adjustments, overrides, back-fill, forfeits, activity list) but in whole numbers, under its own name.
+Migration `009` adds `custom_units` and changes the 7 `currency` ENUM columns to `VARCHAR(20)` holding a key (`points`, `money`, `unit:<id>`); existing
+rows are untouched. `Money\Currency` (pure rules: is it points, cents, payouts allowed) and `Money\Units` (create/rename/remove, plan limit
+via `Plans::maxCustomUnits`, `requireUsable()` on every write) are the central code; `web/js/units.js` + `ui.js` (`formatValue`, `parseAmount`,
+`amountToInput`) are the front-end side, fed by the `units` list that every signed-in API response carries. Payout is now `POST /kids/{id}/payout`
+with a `currency` (money by default; points are refused). 252 PHPUnit tests pass (MariaDB 10.11 + PHP 8.3 in the cloud; not yet run on
+MySQL 5.7/PHP 8.4); the screens were also clicked through in a real browser against the seed data.
+**The test site needs migration 009** (`php scripts/migrate.php`); run `php scripts/reset.php` to get the new demo data (wipes the demo data and
+prints new kid links).
+Decisions made where the prompt was silent (flagged to Lesley): a removed unit's name can be reused by a new unit (names only have to be unique
+among active units); "live goal" for the removal block means requested, active or reached; removing a unit also clears its Savings/Giving
+percentages (its balances stay); a kid's "Earned today" skips a removed unit; reward lists now sort points, money, then units (the old ENUM sort put
+money first, which looked accidental).
+Existing tests that had to change: the payout test (points are now refused instead of silently paying money), the seed tests (new demo data), and the
+migration count (8 → 9).
 Next: Phase 5 (Polish) — home-screen install (PWA) and the visual theme. Gamification (earned/bought avatars, games) is planned separately.
