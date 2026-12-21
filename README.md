@@ -30,7 +30,7 @@ There are two kinds of testing:
 **Test sign-ins** (test site only):
 - Parents: `test@example.com` / `Correct-Horse-42` and `parent2@example.com` / `Correct-Horse-42`
 - The demo family: **Alex** uses points, money, and two custom units, **minutes** and **Robux** (10% Savings and 10% Giving on money; goals in money and Robux; a weekly and a daily challenge; and a small leftover in a removed unit called **Gems**, so you can try paying it out); **Sam** uses points only and never sees any of those. Three rewards, and the household is on a plan that allows several goals and custom units at once.
-- Kids: PIN `1234`. Each kid's link is printed by the seed/reset command (`SETUP.md`), and the parent's **Kids** screen can make a fresh one any time with **New link** (for safety, a link can only be shown when it's created).
+- Kids: PIN `1234`. The demo kids' links are simply `#/k/alex_test` and `#/k/sam_test` (they never change, even after a reset), and the parent's **Kids** screen can make a fresh one any time with **New link** (for safety, a link can only be shown when it's created).
 
 ### Testing end-of-day rules without waiting for midnight (simulated time)
 The test site can pretend it is any date and time you choose, so you can watch a day lock, unlock, forfeit, or settle in a few minutes. This only works on the test site (where `is_test_site` is `true`).

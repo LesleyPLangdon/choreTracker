@@ -25,8 +25,6 @@ $base = rtrim((string) $config->get('app_url', 'https://YOUR-TEST-SITE'), '/');
 echo "Demo household created.\n";
 echo "Parents: test@example.com and parent2@example.com, password Correct-Horse-42\n";
 echo "Kids (PIN 1234):\n";
-foreach (['Alex', 'Sam'] as $nickname) {
-    echo isset($result['kid_links'][$nickname])
-        ? "  $nickname: $base/#/k/{$result['kid_links'][$nickname]}\n"
-        : "  $nickname: same link as before (still works)\n";
+foreach ($result['kid_links'] as $nickname => $token) {
+    echo "  $nickname: $base/#/k/$token\n";
 }

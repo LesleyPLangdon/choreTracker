@@ -13,20 +13,12 @@ final class Seeder
     public const PARENT_PASSWORD = 'Correct-Horse-42';
     public const KID_PIN = '1234';
 
-    /** @var array<string,string> demo kid nickname => link token hash, kept across reset() so existing kid links keep working */
-    private array $keptLinkHashes = [];
-
     public function __construct(private PDO $pdo, private Config $config, private Clock $clock) {}
 
     /** Wipe all app data (keeps the schema and migration history). */
     public function reset(): void
     {
         TestSiteGuard::assert($this->config);
-        // The demo kids' link hashes survive a reset, so the links already on the kids' devices (and in bookmarks) keep working.
-        $this->keptLinkHashes = $this->pdo->query(
-            "SELECT k.nickname, k.link_token_hash FROM kids k JOIN parents p ON p.household_id = k.household_id AND p.email = 'test@example.com'
-             WHERE k.nickname IN ('Alex', 'Sam')"
-        )->fetchAll(PDO::FETCH_KEY_PAIR);
         $this->pdo->exec('SET FOREIGN_KEY_CHECKS = 0');
         foreach ($this->pdo->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN) as $table) {
             if ($table !== 'schema_migrations') {
@@ -38,7 +30,7 @@ final class Seeder
 
     /**
      * Create the demo household. Safe to repeat: does nothing if the demo parent already exists.
-     * @return array{created:bool, kid_links:array<string,string>}  kid nickname => link token (only for kids with a NEW link; after a reset the old links keep working)
+     * @return array{created:bool, kid_links:array<string,string>}  kid nickname => link token (only when created)
      */
     public function seed(): array
     {
@@ -63,14 +55,11 @@ final class Seeder
             'INSERT INTO kids (household_id, nickname, avatar, pin_hash, link_token_hash, active, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 1, ?, ?)'
         );
         foreach ([['Alex', '🦊'], ['Sam', '🐼']] as [$nickname, $avatar]) {
-            if (isset($this->keptLinkHashes[$nickname])) {
-                $hash = $this->keptLinkHashes[$nickname]; // same link as before the reset; its text isn't known, so none is printed
-            } else {
-                $token = Tokens::generate('kl_');
-                $hash = Tokens::hash($token);
-                $links[$nickname] = $token;
-            }
-            $kid->execute([$householdId, $nickname, $avatar, password_hash(self::KID_PIN, PASSWORD_DEFAULT), $hash, $now, $now]);
+            // TEST SITE ONLY, and only demo kids: a simple, fixed link (alex_test, sam_test) so it never has to be copied or hunted for.
+            // Real kids always get long random links (KidController); this is safe only because the seed refuses to run off the test site.
+            $token = strtolower($nickname) . '_test';
+            $kid->execute([$householdId, $nickname, $avatar, password_hash(self::KID_PIN, PASSWORD_DEFAULT), Tokens::hash($token), $now, $now]);
+            $links[$nickname] = $token;
             $kidIds[] = (int) $this->pdo->lastInsertId();
         }
         $parentId = (int) $this->pdo->query('SELECT id FROM parents ORDER BY id LIMIT 1')->fetchColumn();

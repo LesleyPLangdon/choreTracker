@@ -124,16 +124,18 @@ final class SeedGuardTest extends ApiTestCase
     }
 
     /** The real command-line scripts, run as separate processes, with a config file that is NOT a test site. */
-    public function testResetKeepsTheDemoKidsLinksWorking(): void
+    public function testDemoKidsHaveSimpleFixedLinksThatSurviveAReset(): void
     {
         $seeder = new Seeder($this->pdo, test_config(), $this->clock);
-        $first = $seeder->seed();
-        $alexLink = $first['kid_links']['Alex'];
+        $this->assertSame(['Alex' => 'alex_test', 'Sam' => 'sam_test'], $seeder->seed()['kid_links']);
+        $this->assertNotEmpty($this->kidToken('alex_test'));
         $seeder->reset();
-        $again = $seeder->seed();
-        $this->assertSame([], $again['kid_links'], 'no new links to print: the old ones still work');
-        $this->assertNotEmpty($this->kidToken($alexLink), 'the link from before the reset still opens Alex');
-        $this->assertSame(2, $this->countRows('SELECT COUNT(*) FROM kids'));
+        $this->assertSame(['Alex' => 'alex_test', 'Sam' => 'sam_test'], $seeder->seed()['kid_links']);
+        $this->assertNotEmpty($this->kidToken('sam_test'), 'same link after a reset');
+        // Real kids still get long random links.
+        [$token] = $this->registerParent('real@example.com');
+        [, $link] = $this->createKid($token, 'Alex');
+        $this->assertGreaterThan(40, strlen($link));
     }
 
     public function testCommandLineScriptsRefuseWithoutTestSiteFlag(): void
