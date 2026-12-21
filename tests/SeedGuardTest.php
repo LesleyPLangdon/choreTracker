@@ -138,6 +138,65 @@ final class SeedGuardTest extends ApiTestCase
         $this->assertGreaterThan(40, strlen($link));
     }
 
+    /** Runs scripts/reset.php against the test database with the given arguments; returns [exit code, output]. */
+    private function runReset(string $args = ''): array
+    {
+        $dir = sys_get_temp_dir() . '/choretest_' . bin2hex(random_bytes(4));
+        mkdir($dir);
+        $cfg = $dir . '/config.php';
+        file_put_contents($cfg, '<?php return ' . var_export(['db' => test_db_settings(), 'is_test_site' => true], true) . ';');
+        exec('CHORE_CONFIG=' . escapeshellarg($cfg) . ' ' . escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(dirname(__DIR__) . '/scripts/reset.php') . ' ' . $args . ' 2>&1', $out, $code);
+        unlink($cfg);
+        rmdir($dir);
+        return [$code, implode("\n", $out)];
+    }
+
+    public function testResetDoesNothingWithoutYesAndShowsWhatItWouldDelete(): void
+    {
+        $this->registerParent('mine@example.com');
+        [$code, $out] = $this->runReset();
+        $this->assertNotSame(0, $code);
+        $this->assertStringContainsString('permanently deletes EVERYTHING', $out);
+        $this->assertStringContainsString('1 parents', $out);
+        $this->assertStringContainsString('Nothing was deleted', $out);
+        $this->assertSame(1, $this->countRows('SELECT COUNT(*) FROM parents'));
+    }
+
+    public function testResetRefusesARealTestingSiteUnlessToldTwice(): void
+    {
+        $this->registerParent('mine@example.com'); // not a demo account: someone is really using this site
+        [$code, $out] = $this->runReset('--yes');
+        $this->assertNotSame(0, $code);
+        $this->assertStringContainsString('looks like real testing', $out);
+        $this->assertStringContainsString('accounts other than the two demo parents', $out);
+        $this->assertSame(1, $this->countRows("SELECT COUNT(*) FROM parents WHERE email = 'mine@example.com'"), 'nothing deleted');
+
+        [$code] = $this->runReset('--yes --delete-my-testing-data');
+        $this->assertSame(0, $code);
+        $this->assertSame(0, $this->countRows("SELECT COUNT(*) FROM parents WHERE email = 'mine@example.com'"));
+        $this->assertSame(2, $this->countRows('SELECT COUNT(*) FROM parents'), 'demo parents re-created');
+    }
+
+    public function testResetNeedsOnlyYesOnAFreshlySeededSite(): void
+    {
+        (new Seeder($this->pdo, test_config(), $this->clock))->seed();
+        [$code] = $this->runReset('--yes');
+        $this->assertSame(0, $code, 'untouched demo data can be reset with just --yes');
+    }
+
+    public function testResetRefusesOnceTheDemoFamilyHasBeenUsed(): void
+    {
+        $result = (new Seeder($this->pdo, test_config(), $this->clock))->seed();
+        $this->clock->set('2026-12-02 15:00:00');
+        $alex = $this->kidToken($result['kid_links']['Alex']);
+        $row = array_values(array_filter($this->kidList($alex)['chores'], fn ($c) => $c['title'] === 'Feed the fish'))[0];
+        $this->call('POST', "/kid/instances/{$row['id']}/done", [], $alex);
+        [$code, $out] = $this->runReset('--yes');
+        $this->assertNotSame(0, $code);
+        $this->assertStringContainsString('chores have been done or approved', $out);
+        $this->assertGreaterThan(0, $this->countRows("SELECT COUNT(*) FROM chore_instances WHERE status <> 'assigned'"), 'nothing deleted');
+    }
+
     public function testCommandLineScriptsRefuseWithoutTestSiteFlag(): void
     {
         $db = test_db_settings();
