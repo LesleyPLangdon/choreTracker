@@ -1,11 +1,13 @@
 import { api } from '../api.js';
-import { h, mount, field, errorBox, onSubmit, toast, timezoneSelect, copyText, appBaseUrl, showError } from '../ui.js';
+import { h, mount, field, errorBox, onSubmit, toast, timezoneSelect, copyText, appBaseUrl, showError, formDialog } from '../ui.js';
+import { allUnits } from '../units.js';
 import { parentShell } from '../layout.js';
 
 export async function render(root) {
-  const [house, invites] = await Promise.all([
+  const [house, invites, unitInfo] = await Promise.all([
     api('GET', '/household', undefined, { as: 'parent' }),
     api('GET', '/invites', undefined, { as: 'parent' }),
+    api('GET', '/units', undefined, { as: 'parent' }),
   ]);
   const hh = house.household;
   const redraw = () => render(root);
@@ -53,9 +55,50 @@ export async function render(root) {
       },
     }, 'Cancel')));
 
+  // ---- units (Points and Money are always there; these are the household's own) ----
+  const unitError = errorBox();
+  const unitRows = allUnits().filter((u) => u.active).map((u) => h('div', { class: 'row', style: 'margin-bottom:6px' },
+    h('div', { class: 'grow' }, h('strong', {}, u.name)),
+    h('button', {
+      class: 'secondary small',
+      onclick: async () => {
+        try {
+          const saved = await formDialog({
+            title: 'Rename unit', intro: 'History and balances will show the new name.',
+            fields: [{ name: 'name', label: 'Name', value: u.name, maxlength: 30 }], submitLabel: 'Save',
+            onSubmit: (v) => api('PUT', `/units/${u.key.slice(5)}`, { name: v.name }, { as: 'parent' }),
+          });
+          if (saved) { toast('Saved'); redraw(); }
+        } catch (err) { showError(unitError, err); }
+      },
+    }, 'Rename'),
+    h('button', {
+      class: 'danger small',
+      onclick: async () => {
+        if (!confirm(`Remove "${u.name}"? Its history is kept, but you won't be able to use it for new chores, goals, or rewards.`)) return;
+        try { await api('DELETE', `/units/${u.key.slice(5)}`, undefined, { as: 'parent' }); toast('Removed'); redraw(); } catch (err) { showError(unitError, err); }
+      },
+    }, 'Remove')));
+  const unitForm = h('form', {},
+    field('New unit', h('input', { name: 'name', maxlength: 30, placeholder: 'Robux', autocomplete: 'off', required: true })),
+    unitError,
+    h('button', { type: 'submit', class: 'block secondary' }, 'Add unit'));
+  onSubmit(unitForm, unitError, async (data) => {
+    await api('POST', '/units', { name: data.get('name') }, { as: 'parent' });
+    toast('Added');
+    redraw();
+  });
+
   mount(root, ...parentShell('/settings',
     h('h1', {}, 'Settings'),
     h('div', { class: 'card' }, h('h2', {}, 'Household'), form),
+    h('div', { class: 'card' },
+      h('h2', {}, 'Units'),
+      h('p', { class: 'muted', style: 'margin-top:0' }, 'Points and money are always there. Add your own, like "Robux" or "screen-time minutes". They work like money: earned in whole numbers, and you record a payout when you hand them out.'),
+      unitRows.length ? unitRows : h('p', { class: 'muted' }, 'No units of your own yet.'),
+      unitInfo.active_units < unitInfo.max_units
+        ? unitForm
+        : h('p', { class: 'hint' }, `Your plan includes ${unitInfo.max_units} custom unit${unitInfo.max_units === 1 ? '' : 's'}. Remove one to add another.`)),
     h('div', { class: 'card' },
       h('h2', {}, 'Parents'),
       house.parents.map((p) => h('div', { class: 'row', style: 'margin-bottom:6px' },

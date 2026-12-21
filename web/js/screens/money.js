@@ -1,10 +1,10 @@
 import { api } from '../api.js';
-import { h, mount, errorBox, showError, clearError, toast, formDialog, formatValue, parseAmount, formatSqlMoment, formatDay, siteLink } from '../ui.js';
+import { h, mount, errorBox, showError, clearError, toast, formDialog, formatValue, parseAmount, amountError, formatSqlMoment, formatDay, siteLink } from '../ui.js';
+import { allowsPayout, currencyChoices, currencyLabel, currencyOptions, usesCents } from '../units.js';
 import { parentShell } from '../layout.js';
 import { bucketSettingsDialog, goalDialog } from '../money-parts.js';
 
 const parent = { as: 'parent' };
-const CURRENCY_NAME = { points: 'Points', money: 'Money ($)' };
 
 /** A parent's view of one kid's money: balances, payouts and transfers, goals, and the activity list. */
 export async function render(root, kidId) {
@@ -27,7 +27,7 @@ export async function render(root, kidId) {
     const cs = d.summary.currencies;
     return h('div', { class: 'card' }, h('h2', {}, 'Balances'),
       cs.length ? cs.map((c) => h('div', {},
-        cs.length > 1 ? h('div', { class: 'section-title', style: 'margin-top:6px' }, CURRENCY_NAME[c]) : null,
+        cs.length > 1 ? h('div', { class: 'section-title', style: 'margin-top:6px' }, currencyLabel(c)) : null,
         [['spending', 'Spending'], ['savings', 'Savings (long-term)'], ['giving', 'Giving']].map(([bucket, label]) =>
           h('div', { class: 'bucket-row' }, h('span', {}, label), h('strong', {}, formatValue(d.balances[bucket][c], c))))))
         : h('p', { class: 'muted', style: 'margin:0' }, 'No chores, goals, or balances yet.'));
@@ -39,22 +39,32 @@ export async function render(root, kidId) {
     const currencyField = (bucket, label = 'Currency') => ({
       name: 'currency', label, type: 'select',
       value: cs.find((c) => (d.balances[bucket]?.[c] ?? 0) > 0) || cs[0] || 'points',
-      options: (cs.length ? cs : ['points', 'money']).map((c) => [c, CURRENCY_NAME[c]]),
+      options: currencyOptions(cs.length ? cs : ['points', 'money']),
     });
     const amountOf = (v, currency) => {
       const n = parseAmount(v.amount, currency);
-      if (n === null || n < 1) throw new Error(currency === 'money' ? 'Enter the amount like 5 or 0.50.' : 'Enter a whole number of points.');
+      if (n === null || n < 1) throw new Error(amountError(currency));
       return n;
     };
     const dialog = (opts) => attempt(async () => { if (await formDialog(opts)) { toast('Done'); await reload(); } });
     const buttons = [];
-    if (cs.includes('money')) {
+    // Payouts are for money and custom units (including a removed unit's leftover), never points.
+    const payable = cs.filter(allowsPayout);
+    if (payable.length) {
+      const first = payable.find((c) => (d.balances.spending[c] ?? 0) > 0) || payable[0];
       buttons.push(h('button', { class: 'small', onclick: dialog({
-        title: 'Pay out', intro: `Record money you gave ${d.kid.nickname}. It comes out of Spending.`,
-        fields: [{ name: 'amount', label: 'Amount ($)', inputmode: 'decimal', placeholder: '5.00' }, { name: 'note', label: 'Note (optional)' }],
+        title: 'Record payout', intro: `Record what you gave ${d.kid.nickname}. It comes out of Spending.`,
+        fields: [
+          ...(payable.length > 1 ? [{ name: 'currency', label: 'What was it?', type: 'select', value: first, options: currencyOptions(payable) }] : []),
+          { name: 'amount', label: 'Amount', inputmode: 'decimal', placeholder: usesCents(first) ? '5.00' : '30' },
+          { name: 'note', label: 'Note (optional)' },
+        ],
         submitLabel: 'Record payout',
-        onSubmit: (v) => api('POST', `/kids/${kidId}/payout`, { amount: amountOf(v, 'money'), ...(v.note ? { note: v.note } : {}) }, parent),
-      }) }, 'Pay out'));
+        onSubmit: (v) => {
+          const currency = v.currency || first;
+          return api('POST', `/kids/${kidId}/payout`, { currency, amount: amountOf(v, currency), ...(v.note ? { note: v.note } : {}) }, parent);
+        },
+      }) }, 'Record payout'));
     }
     buttons.push(
       h('button', { class: 'secondary small', onclick: dialog({
@@ -89,7 +99,8 @@ export async function render(root, kidId) {
   function goals(d) {
     const live = d.goals.filter((g) => ['requested', 'active', 'reached'].includes(g.status));
     const addButton = h('button', { class: 'small', onclick: attempt(async () => {
-      await goalDialog({ kidId, currencies: d.summary.currencies.length ? d.summary.currencies : ['points', 'money'], after: reload });
+      const usable = d.summary.currencies.filter((c) => currencyChoices().includes(c)); // a removed unit can't take a new goal
+      await goalDialog({ kidId, currencies: usable.length ? usable : currencyChoices(), after: reload });
     }) }, '+ Add a goal');
     return h('div', { class: 'card' },
       h('div', { class: 'top-actions' }, h('h2', { style: 'margin:0' }, 'Goals'), d.can_add_goal ? addButton : null),

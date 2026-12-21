@@ -1,5 +1,6 @@
 import { api } from '../api.js';
-import { h, mount, field, errorBox, showError, clearError, toast, centsToInput, dollarsToCents, DAY_NAMES } from '../ui.js';
+import { h, mount, field, errorBox, showError, clearError, toast, parseAmount, amountToInput, DAY_NAMES } from '../ui.js';
+import { currencyChoices, currencyLabel, usesCents } from '../units.js';
 import { parentShell } from '../layout.js';
 
 /** Add a chore (no id) or edit one (id of the chore as listed on the Chores screen). */
@@ -27,15 +28,15 @@ export async function render(root, id) {
 
   // ---- value ----
   const kind = h('select', {},
-    h('option', { value: 'none' }, 'No value'), h('option', { value: 'points' }, 'Points'), h('option', { value: 'money' }, 'Money ($)'));
+    h('option', { value: 'none' }, 'No value'), currencyChoices().map((c) => h('option', { value: c }, currencyLabel(c))));
   const amount = h('input', { inputmode: 'decimal', autocomplete: 'off', placeholder: '0', 'aria-label': 'Amount' });
   if (group?.currency) {
     kind.value = group.currency;
-    amount.value = group.currency === 'money' ? centsToInput(group.value) : String(group.value);
+    amount.value = amountToInput(group.value, group.currency);
   }
   const syncValueFields = () => {
     amount.hidden = kind.value === 'none';
-    amount.placeholder = kind.value === 'money' ? '0.50' : '10';
+    amount.placeholder = usesCents(kind.value) ? '0.50' : '10';
   };
   kind.addEventListener('change', syncValueFields);
   syncValueFields();
@@ -128,14 +129,9 @@ export async function render(root, id) {
     const body = { title: title.value.trim(), schedule_type: schedType(), auto_approve: autoApprove.checked, required: required.checked, overdue_behavior: overdue.value };
     if (kind.value !== 'none') {
       const text = amount.value.trim();
-      if (kind.value === 'points') {
-        if (!/^\d+$/.test(text) || Number(text) < 1) throw new Error('Enter the points as a whole number, like 10.');
-        body.value = Number(text);
-      } else {
-        const cents = dollarsToCents(text);
-        if (cents === null || cents < 1) throw new Error('Enter the amount like 0.50 or 5.');
-        body.value = cents;
-      }
+      const value = parseAmount(text, kind.value);
+      if (value === null || value < 1) throw new Error(usesCents(kind.value) ? 'Enter the amount like 0.50 or 5.' : 'Enter the value as a whole number, like 10.');
+      body.value = value;
       body.currency = kind.value;
     }
     if (body.schedule_type === 'daily') {

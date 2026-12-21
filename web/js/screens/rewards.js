@@ -1,5 +1,6 @@
 import { api } from '../api.js';
-import { h, mount, errorBox, showError, toast, formDialog, formatValue, parseAmount, amountToInput } from '../ui.js';
+import { h, mount, errorBox, showError, toast, formDialog, formatValue, parseAmount, amountToInput, amountError } from '../ui.js';
+import { currencyChoices, currencyOptions } from '../units.js';
 import { parentShell } from '../layout.js';
 
 const parent = { as: 'parent' };
@@ -23,14 +24,14 @@ export async function render(root) {
         title: editing ? 'Edit reward' : 'Add a reward',
         fields: [
           { name: 'name', label: 'Reward', value: reward?.name ?? '', maxlength: 100, placeholder: 'Pick the movie' },
-          { name: 'currency', label: 'Priced in', type: 'select', value: reward?.currency ?? 'points', options: [['points', 'Points'], ['money', 'Money ($)']] },
-          { name: 'cost', label: 'Price (whole points, or dollars like 5.00)', value: editing ? amountToInput(reward.cost, reward.currency) : '', inputmode: 'decimal' },
+          { name: 'currency', label: 'Priced in', type: 'select', value: reward?.currency ?? 'points', options: currencyOptions(currencyChoices()) },
+          { name: 'cost', label: 'Price (whole numbers, or dollars like 5.00 for money)', value: editing ? amountToInput(reward.cost, reward.currency) : '', inputmode: 'decimal' },
           { name: 'kid_ids', label: 'Who can see it', type: 'checks', value: reward?.kid_ids ?? [], options: kids.map((k) => [k.id, `${k.avatar} ${k.nickname}`]), hint: 'Leave all unchecked for every kid.' },
         ],
         submitLabel: editing ? 'Save' : 'Add reward',
         onSubmit: async (v) => {
           const cost = parseAmount(v.cost, v.currency);
-          if (cost === null || cost < 1) throw new Error(v.currency === 'money' ? 'Enter the price like 5.00.' : 'Enter the price as a whole number of points.');
+          if (cost === null || cost < 1) throw new Error(amountError(v.currency).replace('the amount', 'the price'));
           const payload = { name: v.name, currency: v.currency, cost, kid_ids: v.kid_ids.map(Number) };
           if (editing) await api('PUT', `/rewards/${reward.id}`, payload, parent);
           else await api('POST', '/rewards', payload, parent);
@@ -53,7 +54,7 @@ export async function render(root) {
 
   mount(root, ...parentShell('/rewards',
     h('div', { class: 'top-actions' }, h('h1', { style: 'margin:0' }, 'Rewards'), h('button', { class: 'small', onclick: edit(null) }, '+ Add reward')),
-    h('p', { class: 'muted' }, 'Kids ask for a reward and you approve it. The price comes out of their Spending. Rewards are usually points; money prices are there if your family works in dollars.'),
+    h('p', { class: 'muted' }, 'Kids ask for a reward and you approve it. The price comes out of their Spending. Rewards are usually points; money and your own units work too.'),
     error, body));
   try { await load(); } catch (err) { showError(error, err); }
 }

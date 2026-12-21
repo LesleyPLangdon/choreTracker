@@ -1,6 +1,7 @@
 // Shared by the parent's money screens: bucket settings, goal forms, and the approval items for goals, rewards, and challenges.
 import { api } from './api.js';
-import { h, formDialog, askNote, toast, formatValue, parseAmount, amountToInput, siteLink } from './ui.js';
+import { h, formDialog, askNote, toast, formatValue, parseAmount, amountToInput, amountError, siteLink } from './ui.js';
+import { currencyChoices, currencyLabel, currencyOptions, usesCents } from './units.js';
 import { refreshBadge } from './layout.js';
 
 const parent = { as: 'parent' };
@@ -9,22 +10,20 @@ const parent = { as: 'parent' };
 export async function bucketSettingsDialog(kidId, nickname, after) {
   const { buckets } = await api('GET', `/kids/${kidId}/buckets`, undefined, parent);
   const pct = (name, label, value) => ({ name, label, type: 'number', value, inputmode: 'numeric', placeholder: '0' });
+  const keys = Object.keys(buckets);
   await formDialog({
     title: `Savings & Giving for ${nickname}`,
     intro: 'Taken off the top when a day unlocks; the rest goes to Spending. Leave at 0 for none.',
-    fields: [
-      pct('points_s', 'Points: Savings %', buckets.points.savings_pct), pct('points_g', 'Points: Giving %', buckets.points.giving_pct),
-      pct('money_s', 'Money: Savings %', buckets.money.savings_pct), pct('money_g', 'Money: Giving %', buckets.money.giving_pct),
-    ],
+    fields: keys.flatMap((c) => [
+      pct(`${c}_s`, `${currencyLabel(c)}: Savings %`, buckets[c].savings_pct),
+      pct(`${c}_g`, `${currencyLabel(c)}: Giving %`, buckets[c].giving_pct),
+    ]),
     onSubmit: async (v) => {
       const n = (text) => {
         if (!/^\d{1,3}$/.test(String(text).trim() || '0')) throw new Error('Use whole numbers from 0 to 100.');
         return Number(String(text).trim() || '0');
       };
-      await api('PUT', `/kids/${kidId}/buckets`, {
-        points: { savings_pct: n(v.points_s), giving_pct: n(v.points_g) },
-        money: { savings_pct: n(v.money_s), giving_pct: n(v.money_g) },
-      }, parent);
+      await api('PUT', `/kids/${kidId}/buckets`, Object.fromEntries(keys.map((c) => [c, { savings_pct: n(v[`${c}_s`]), giving_pct: n(v[`${c}_g`]) }])), parent);
       toast('Saved');
       if (after) await after();
     },
@@ -32,21 +31,21 @@ export async function bucketSettingsDialog(kidId, nickname, after) {
 }
 
 /** A parent adds a goal for a kid (already approved) or edits one. */
-export function goalDialog({ kidId, goal, currencies = ['points', 'money'], after }) {
+export function goalDialog({ kidId, goal, currencies = currencyChoices(), after }) {
   const editing = Boolean(goal);
   return formDialog({
     title: editing ? 'Edit goal' : 'Add a goal',
     fields: [
       { name: 'name', label: 'What is it?', value: goal?.name ?? '', maxlength: 100 },
-      ...(editing ? [] : [{ name: 'currency', label: 'Saved in', type: 'select', value: currencies[0], options: currencies.map((c) => [c, c === 'money' ? 'Money ($)' : 'Points']) }]),
-      { name: 'target', label: `Price (${(goal?.currency ?? 'points') === 'money' || !editing ? 'dollars like 20.00, or whole points' : 'whole points'})`, value: editing ? amountToInput(goal.target, goal.currency) : '', inputmode: 'decimal' },
+      ...(editing ? [] : [{ name: 'currency', label: 'Saved in', type: 'select', value: currencies[0], options: currencyOptions(currencies) }]),
+      { name: 'target', label: `Price (${editing ? (usesCents(goal.currency) ? 'dollars like 20.00' : 'a whole number') : 'dollars like 20.00 for money, otherwise a whole number'})`, value: editing ? amountToInput(goal.target, goal.currency) : '', inputmode: 'decimal' },
       { name: 'link', label: 'Link to the item (optional, http or https)', value: goal?.link ?? '', placeholder: 'https://…' },
     ],
     submitLabel: editing ? 'Save' : 'Add goal',
     onSubmit: async (v) => {
       const currency = editing ? goal.currency : v.currency;
       const target = parseAmount(v.target, currency);
-      if (target === null || target < 1) throw new Error(currency === 'money' ? 'Enter the price like 20.00.' : 'Enter the price as a whole number of points.');
+      if (target === null || target < 1) throw new Error(amountError(currency).replace('the amount', 'the price'));
       const body = { name: v.name, target, link: v.link.trim() === '' ? null : v.link.trim() };
       if (editing) await api('PUT', `/goals/${goal.id}`, body, parent);
       else await api('POST', `/kids/${kidId}/goals`, { ...body, currency }, parent);

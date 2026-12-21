@@ -1,4 +1,5 @@
 // Small helpers shared by all screens. No framework: h() builds DOM elements safely (text is never parsed as HTML).
+import { isCustom, unitName, usesCents, sortCurrencies } from './units.js';
 
 export function h(tag, attrs = {}, ...children) {
   const el = document.createElement(tag);
@@ -103,10 +104,11 @@ export function appBaseUrl() {
 
 // ---- formatting helpers shared by the chore screens ---------------------------------------------------
 
-/** 10 points -> "10 pts"; 50 cents -> "$0.50"; nothing -> "". */
+/** 10 points -> "10 pts"; 50 cents -> "$0.50"; 30 of a custom unit -> "30 minutes"; nothing -> "". */
 export function formatValue(value, currency) {
   if (value === null || value === undefined || !currency) return '';
   if (currency === 'money') return '$' + (value / 100).toFixed(2);
+  if (isCustom(currency)) return `${value} ${unitName(currency)}`;
   return `${value} pt${value === 1 ? '' : 's'}`;
 }
 
@@ -124,9 +126,7 @@ export function dollarsToCents(text) {
 
 /** "Earned today" line: "10 pts · $0.50", or "Nothing yet". */
 export function earnedText(earned) {
-  const parts = [];
-  if (earned.points) parts.push(formatValue(earned.points, 'points'));
-  if (earned.money) parts.push(formatValue(earned.money, 'money'));
+  const parts = sortCurrencies(Object.keys(earned)).filter((c) => earned[c]).map((c) => formatValue(earned[c], c));
   return parts.length ? parts.join(' · ') : 'Nothing yet';
 }
 
@@ -191,9 +191,7 @@ export function formatDay(day) {
 
 /** The two currencies side by side: "10 pts · $0.50" (or "0 pts" when both are zero). */
 export function balanceText(amounts) {
-  const parts = [];
-  if (amounts.points) parts.push(formatValue(amounts.points, 'points'));
-  if (amounts.money) parts.push(formatValue(amounts.money, 'money'));
+  const parts = sortCurrencies(Object.keys(amounts)).filter((c) => amounts[c]).map((c) => formatValue(amounts[c], c));
   return parts.length ? parts.join(' · ') : '0';
 }
 
@@ -204,16 +202,21 @@ export function formatSqlMoment(sql) {
 
 // ---- Phase 4 helpers: amounts, progress, links, form dialogs ---------------------------------------------
 
-/** What a person types for an amount -> whole points, or cents for money. Null if it isn't valid. */
+/** What a person types for an amount -> cents for money, a whole number for points and custom units. Null if it isn't valid. */
 export function parseAmount(text, currency) {
   const t = String(text).trim();
-  if (currency === 'money') return dollarsToCents(t);
+  if (usesCents(currency)) return dollarsToCents(t);
   return /^\d+$/.test(t) ? Number(t) : null;
 }
 
-/** A cents/points amount back into what a person types: "5" points, "0.50" dollars. */
+/** An amount back into what a person types: "5" points, "0.50" dollars. */
 export function amountToInput(amount, currency) {
-  return currency === 'money' ? centsToInput(amount) : String(amount);
+  return usesCents(currency) ? centsToInput(amount) : String(amount);
+}
+
+/** The message for an amount that didn't parse: "Enter the amount like 5 or 0.50." / "Enter a whole number." */
+export function amountError(currency) {
+  return usesCents(currency) ? 'Enter the amount like 5 or 0.50.' : 'Enter a whole number.';
 }
 
 /** A progress bar: value out of target. */
@@ -294,6 +297,6 @@ export function formatWhen(sql) {
 
 /** Spending-style text for a map of currency -> amount, only for the currencies given: "12 pts · $4.50". */
 export function amountsText(map) {
-  const parts = Object.entries(map).map(([currency, amount]) => formatValue(amount, currency));
+  const parts = sortCurrencies(Object.keys(map)).map((currency) => formatValue(map[currency], currency));
   return parts.length ? parts.join(' · ') : '';
 }

@@ -1,5 +1,6 @@
 // The ONLY place the front end talks to the server. Every screen calls api(...).
 // For a Capacitor phone app later, set window.CHORE_API_BASE to the full API address before loading app.js.
+import { setUnits } from './units.js';
 
 const BASE = window.CHORE_API_BASE || 'api';
 const PARENT_KEY = 'ct.parentToken';
@@ -63,6 +64,7 @@ export async function api(method, path, body, options = {}) {
     }
     throw new ApiError(data.error || `Something went wrong (${res.status}).`, res.status, data);
   }
+  if (Array.isArray(data.units)) setUnits(data.units); // the household's custom units, so amounts can be worded
   if (path !== '/clock') window.dispatchEvent(new Event('ct:api-activity'));
   return data;
 }
