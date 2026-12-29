@@ -114,4 +114,7 @@ values in different currencies, added with a "+ Add a second value" link under V
 reset links; migration `012`, needs `mail_from` in `config.php`); 2) Android install with the kid's icon opening to their PIN screen (both her
 daughter's devices are Android); 3) look/theme; 4) easy first setup; 5) privacy and safety (separate site, invite-only sign-up, rate limits,
 privacy policy/terms, account deletion, backups); 6) landing page. Friends test first, a wider group soon after; a subdomain for now.
+**Android install (step 2) is built:** `web/manifest.json` (parent) and `manifest-kid.json` (kid; opens `#/me`, so no link token is stored in
+the file), `web/js/install.js` (button on the kid PIN screen, kid home, parent Home), placeholder anchor icons in `web/icons/`. One kid icon per
+device (it opens the last kid link used there). No iPhone guide yet. Screens still say "Chore Tracker" until the look/theme step.
 Next: Phase 5 (Polish) — home-screen install (PWA) and the visual theme. Later avatar parts: saved fits, earn plan, makeup, games.

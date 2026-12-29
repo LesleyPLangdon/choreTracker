@@ -5,6 +5,7 @@ import { currencyChoices } from '../units.js';
 import { loadCatalog, startingLook } from '../avatar/catalog.js';
 import { drawAvatar } from '../avatar/draw.js';
 import { newsCard } from '../avatar/news.js';
+import { installBox } from '../install.js';
 
 /** The kid's day: lock status, today's chores, Done / Undo, what they've earned, and their Spending balance. */
 export async function render(root) {
@@ -148,6 +149,7 @@ export async function render(root) {
   mount(root,
     h('div', { class: 'top-actions' }, h('span', {}), refreshButton),
     header, newsBox, noticeBox, error, statusBox, moneyBox, goalsBox, linksBox, listBox,
+    installBox(),
     h('p', { class: 'center' }, h('button', {
       class: 'link',
       onclick: async () => {
