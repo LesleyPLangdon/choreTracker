@@ -1,0 +1,130 @@
+{
+ "version": 1,
+ "canvas": {
+  "width": 512,
+  "height": 768
+ },
+ "imagePath": "avatar/img/",
+ "bodies": [
+  { "key": "", "name": "Body 1" },
+  { "key": "b", "name": "Body 2" },
+  { "key": "c", "name": "Body 3" }
+ ],
+ "skins": [
+  { "key": "fair-rosy", "swatch": "#f2c7c5" },
+  { "key": "light", "swatch": "#f0c3a9" },
+  { "key": "light-golden", "swatch": "#e4bf8f" },
+  { "key": "light-olive", "swatch": "#ceae81" },
+  { "key": "light-medium", "swatch": "#e1a278" },
+  { "key": "medium", "swatch": "#c37c4e" },
+  { "key": "medium-olive", "swatch": "#ab7f50" },
+  { "key": "tan", "swatch": "#ad653d" },
+  { "key": "brown-golden", "swatch": "#8d582d" },
+  { "key": "brown", "swatch": "#87472a" },
+  { "key": "deep", "swatch": "#6f3625" },
+  { "key": "deep-espresso", "swatch": "#4b2e28" }
+ ],
+ "fantasy": {
+  "colors": ["#8fd18a", "#9fb09a", "#7fb3e8", "#b9a3e3", "#f29ac0", "#7fd6c9"],
+  "price": 120,
+  "rank": 1
+ },
+ "faces": ["face-1", "face-2", "face-3"],
+ "eyeColors": ["#4a2e1a", "#7a5230", "#8a7a3a", "#3a7a4a", "#4a78c0", "#6a7a88"],
+ "hairColors": ["#1e1612", "#4a2c1a", "#7a4a28", "#a86b3a", "#e9bd66", "#b8462a", "#9a9aa4", "#8a8fd8"],
+ "hairstyles": [
+  { "key": "none", "name": "None", "parts": [] },
+  { "key": "bun", "name": "High bun", "parts": ["front", "crown"] },
+  { "key": "long-straight", "name": "Long straight", "parts": ["back", "front", "crown"] },
+  { "key": "box-braids", "name": "Box braids", "parts": ["back", "front", "crown"] },
+  { "key": "afro", "name": "Natural curls", "parts": ["back", "front", "crown"] },
+  { "key": "ponytail", "name": "High ponytail", "parts": ["front", "crown", "hat"] },
+  { "key": "bob", "name": "Wavy bob", "parts": ["back", "front", "crown"] },
+  { "key": "short-crop", "name": "Short crop", "parts": ["front", "crown"] },
+  { "key": "swoop", "name": "Swoop", "parts": ["front", "crown"] },
+  { "key": "long-wavy", "name": "Long wavy", "parts": ["back", "front", "crown"] },
+  { "key": "mohawk", "name": "Mohawk", "parts": ["front", "crown"] },
+  { "key": "fade", "name": "Fade", "parts": ["front", "crown"] }
+ ],
+ "palettes": {
+  "cloth": ["#f5f5f2", "#2b2d33", "#3b5f8f", "#9cc3e6", "#5f8f6a", "#f2c14e", "#e8899b", "#b9a3e3", "#7a2e3a", "#e46a3c", "#dcc39a", "#a5713f"],
+  "metal": ["#ffd25e", "#f4f6fa", "#f7b8a4"]
+ },
+ "metalNames": ["Gold", "Silver", "Rose gold"],
+ "slots": [
+  { "key": "top", "name": "Tops", "canBeEmpty": false },
+  { "key": "jacket", "name": "Jackets", "canBeEmpty": true },
+  { "key": "bottoms", "name": "Bottoms", "canBeEmpty": false },
+  { "key": "dress", "name": "Dresses", "canBeEmpty": true },
+  { "key": "shoes", "name": "Shoes", "canBeEmpty": false },
+  { "key": "hat", "name": "Hats", "canBeEmpty": true },
+  { "key": "held", "name": "Holding", "canBeEmpty": true },
+  { "key": "earrings", "name": "Earrings", "canBeEmpty": true },
+  { "key": "necklace", "name": "Necklaces", "canBeEmpty": true },
+  { "key": "bracelet", "name": "Bracelets", "canBeEmpty": true },
+  { "key": "glasses", "name": "Glasses", "canBeEmpty": true }
+ ],
+ "closeUps": {
+  "earrings": [202, 80, 108],
+  "necklace": [224, 138, 64],
+  "bracelet": [144, 362, 42],
+  "glasses": [202, 58, 108]
+ },
+ "poses": {
+  "two-hand": { "x": 160, "y": 265, "w": 190, "h": 108 },
+  "palm-up": { "x": 295, "y": 265, "w": 156, "h": 53 }
+ },
+ "tintedSleeves": ["hoodie", "cardigan", "fleece", "puffer"],
+ "ranks": [
+  { "name": "Deckhand", "days": 0 },
+  { "name": "Able Sailor", "days": 7 },
+  { "name": "Bosun", "days": 21 },
+  { "name": "Navigator", "days": 45 },
+  { "name": "Quartermaster", "days": 75 },
+  { "name": "First Mate", "days": 120 }
+ ],
+ "starterOutfit": {
+  "top": "top-tee",
+  "bottoms": "bottoms-jeans",
+  "shoes": "shoes-sneakers"
+ },
+ "items": [
+  { "key": "top-hoodie", "name": "Hoodie", "slot": "top", "access": "buy", "tier": "standard", "price": 40, "rank": 0, "zones": ["main"], "palette": "cloth", "details": true, "bodyVersions": [], "sleeve": "hoodie", "crop": [140, 148, 226, 226] },
+  { "key": "top-tee", "name": "Fitted tee", "slot": "top", "access": "free", "zones": ["main"], "palette": "cloth", "details": false, "bodyVersions": ["b", "c"], "crop": [160, 160, 190, 190] },
+  { "key": "top-longsleeve-striped", "name": "Striped long-sleeve", "slot": "top", "access": "buy", "tier": "standard", "price": 40, "rank": 0, "zones": [], "palette": "cloth", "details": false, "bodyVersions": ["b", "c"], "sleeve": "striped", "crop": [153, 171, 204, 214] },
+  { "key": "top-blouse-ruffle", "name": "Ruffle blouse", "slot": "top", "access": "buy", "tier": "standard", "price": 40, "rank": 0, "zones": ["main"], "palette": "cloth", "details": false, "bodyVersions": ["b", "c"], "crop": [171, 161, 168, 172] },
+  { "key": "jacket-denim", "name": "Denim jacket", "slot": "jacket", "access": "buy", "tier": "statement", "price": 75, "rank": 0, "zones": [], "palette": "cloth", "details": false, "bodyVersions": [], "sleeve": "denim", "crop": [141, 156, 228, 242] },
+  { "key": "jacket-puffer", "name": "Cropped puffer", "slot": "jacket", "access": "buy", "tier": "statement", "price": 75, "rank": 0, "zones": ["main"], "palette": "cloth", "details": true, "bodyVersions": [], "sleeve": "puffer", "crop": [142, 152, 228, 248] },
+  { "key": "jacket-cardigan", "name": "Cardigan", "slot": "jacket", "access": "buy", "tier": "standard", "price": 40, "rank": 0, "zones": ["main"], "palette": "cloth", "details": false, "bodyVersions": [], "sleeve": "cardigan", "crop": [136, 153, 238, 252] },
+  { "key": "bottoms-leggings", "name": "Leggings", "slot": "bottoms", "access": "buy", "tier": "basic", "price": 20, "rank": 0, "zones": ["main"], "palette": "cloth", "details": false, "bodyVersions": ["b", "c"], "crop": [188, 289, 134, 393] },
+  { "key": "bottoms-cargo", "name": "Cargo pants", "slot": "bottoms", "access": "buy", "tier": "standard", "price": 40, "rank": 0, "zones": ["main"], "palette": "cloth", "details": true, "bodyVersions": ["b", "c"], "crop": [179, 293, 152, 393] },
+  { "key": "bottoms-shorts-denim", "name": "Denim shorts", "slot": "bottoms", "access": "buy", "tier": "basic", "price": 20, "rank": 0, "zones": [], "palette": "cloth", "details": false, "bodyVersions": ["b", "c"], "crop": [184, 295, 143, 170] },
+  { "key": "shoes-boots", "name": "Chunky boots", "slot": "shoes", "access": "buy", "tier": "statement", "price": 75, "rank": 0, "zones": ["main"], "palette": "cloth", "details": true, "bodyVersions": [], "crop": [186, 639, 135, 104] },
+  { "key": "shoes-slipons", "name": "Slip-ons", "slot": "shoes", "access": "buy", "tier": "basic", "price": 20, "rank": 0, "zones": ["main", "accent"], "palette": "cloth", "details": false, "bodyVersions": [], "crop": [187, 679, 136, 63] },
+  { "key": "hat-cap", "name": "Baseball cap", "slot": "hat", "access": "buy", "tier": "standard", "price": 40, "rank": 0, "zones": ["main", "accent"], "palette": "cloth", "details": false, "bodyVersions": [], "crop": [199, 24, 113, 75] },
+  { "key": "hat-bucket", "name": "Bucket hat", "slot": "hat", "access": "buy", "tier": "standard", "price": 40, "rank": 0, "zones": ["main"], "palette": "cloth", "details": false, "bodyVersions": [], "crop": [180, 24, 150, 75] },
+  { "key": "top-fleece", "name": "Lucky L fleece", "slot": "top", "access": "buy", "tier": "statement", "price": 75, "rank": 0, "zones": ["main", "accent"], "palette": "cloth", "details": false, "bodyVersions": [], "sleeve": "fleece", "crop": [146, 168, 220, 220] },
+  { "key": "bottoms-fleece", "name": "Fleece joggers", "slot": "bottoms", "access": "buy", "tier": "standard", "price": 40, "rank": 0, "zones": ["main"], "palette": "cloth", "details": true, "bodyVersions": ["b", "c"], "crop": [179, 296, 155, 384] },
+  { "key": "shoes-slippers", "name": "Cozy slippers", "slot": "shoes", "access": "buy", "tier": "statement", "price": 75, "rank": 0, "zones": ["main"], "palette": "cloth", "details": true, "bodyVersions": [], "crop": [187, 684, 136, 55] },
+  { "key": "bottoms-jeans", "name": "Wide-leg jeans", "slot": "bottoms", "access": "free", "zones": [], "palette": "cloth", "details": false, "bodyVersions": ["b", "c"], "crop": [110, 296, 290, 404] },
+  { "key": "bottoms-skirt-pleated", "name": "Pleated skirt", "slot": "bottoms", "access": "buy", "tier": "standard", "price": 40, "rank": 0, "zones": ["main"], "palette": "cloth", "details": false, "bodyVersions": [], "crop": [150, 286, 214, 230] },
+  { "key": "dress-sundress", "name": "Sundress", "slot": "dress", "access": "free", "zones": ["main"], "palette": "cloth", "details": false, "bodyVersions": ["b", "c"], "crop": [110, 166, 290, 350] },
+  { "key": "shoes-sneakers", "name": "Chunky sneakers", "slot": "shoes", "access": "free", "zones": ["main", "accent"], "palette": "cloth", "details": true, "bodyVersions": [], "crop": [176, 640, 160, 110] },
+  { "key": "hat-beanie", "name": "Beanie", "slot": "hat", "access": "gift", "giftDay": 5, "zones": ["main"], "palette": "cloth", "details": false, "bodyVersions": [], "crop": [196, 20, 124, 124] },
+  { "key": "earrings-studs", "name": "Studs", "slot": "earrings", "access": "buy", "tier": "basic", "price": 20, "rank": 1, "zones": ["main"], "palette": "metal", "details": false, "bodyVersions": [] },
+  { "key": "earrings-hoops", "name": "Hoops", "slot": "earrings", "access": "buy", "tier": "standard", "price": 40, "rank": 1, "zones": ["main"], "palette": "metal", "details": false, "bodyVersions": [] },
+  { "key": "earrings-stars", "name": "Star drops", "slot": "earrings", "access": "buy", "tier": "standard", "price": 40, "rank": 1, "zones": ["main"], "palette": "metal", "details": false, "bodyVersions": [] },
+  { "key": "necklace-choker", "name": "Choker", "slot": "necklace", "access": "buy", "tier": "standard", "price": 40, "rank": 1, "zones": ["main"], "palette": "metal", "details": false, "bodyVersions": [] },
+  { "key": "necklace-beads", "name": "Beads", "slot": "necklace", "access": "buy", "tier": "standard", "price": 40, "rank": 1, "zones": ["main"], "palette": "cloth", "details": false, "bodyVersions": [] },
+  { "key": "necklace-heart", "name": "Heart pendant", "slot": "necklace", "access": "buy", "tier": "standard", "price": 40, "rank": 1, "zones": ["main"], "palette": "metal", "details": false, "bodyVersions": [] },
+  { "key": "bracelet-bangles", "name": "Bangles", "slot": "bracelet", "access": "buy", "tier": "standard", "price": 40, "rank": 1, "zones": ["main"], "palette": "metal", "details": false, "bodyVersions": [] },
+  { "key": "bracelet-friendship", "name": "Friendship bracelet", "slot": "bracelet", "access": "buy", "tier": "basic", "price": 20, "rank": 1, "zones": ["main", "accent"], "palette": "cloth", "details": false, "bodyVersions": [] },
+  { "key": "glasses-round", "name": "Round glasses", "slot": "glasses", "access": "free", "zones": ["main"], "palette": "metal", "details": false, "bodyVersions": [] },
+  { "key": "glasses-sunglasses", "name": "Sunglasses", "slot": "glasses", "access": "buy", "tier": "standard", "price": 40, "rank": 1, "zones": ["main"], "palette": "cloth", "details": true, "bodyVersions": [] },
+  { "key": "held-bag-mini", "name": "Mini bag", "slot": "held", "access": "buy", "tier": "statement", "price": 75, "rank": 1, "zones": ["main"], "palette": "cloth", "details": true, "bodyVersions": [], "hold": "hang", "crop": [315, 416, 92, 106] },
+  { "key": "two-hand-basketball", "name": "Basketball", "slot": "held", "access": "buy", "tier": "standard", "price": 40, "rank": 1, "zones": [], "palette": "cloth", "details": false, "bodyVersions": [], "hold": "two-hand", "crop": [200, 271, 111, 113] },
+  { "key": "two-hand-soccer", "name": "Soccer ball", "slot": "held", "access": "buy", "tier": "standard", "price": 40, "rank": 1, "zones": [], "palette": "cloth", "details": false, "bodyVersions": [], "hold": "two-hand", "crop": [200, 271, 111, 113] },
+  { "key": "two-hand-volleyball", "name": "Volleyball", "slot": "held", "access": "buy", "tier": "standard", "price": 40, "rank": 1, "zones": [], "palette": "cloth", "details": false, "bodyVersions": [], "hold": "two-hand", "crop": [200, 271, 111, 113] },
+  { "key": "palm-up-squishy", "name": "Squishy", "slot": "held", "access": "gift", "giftDay": 3, "zones": ["main"], "palette": "cloth", "details": true, "bodyVersions": [], "hold": "palm-up", "crop": [381, 237, 67, 67] }
+ ]
+}
