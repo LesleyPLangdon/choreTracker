@@ -1,6 +1,7 @@
 // Hash-based router. Each screen is a module in screens/ that exports render(root, params).
 import { api, session } from './api.js';
 import { refreshBadge } from './layout.js';
+import { useManifest } from './install.js';
 import { h, mount, formatSqlMoment } from './ui.js';
 import * as login from './screens/login.js';
 import * as register from './screens/register.js';
@@ -71,6 +72,12 @@ export function go(path) {
 async function route() {
   let path = currentPath();
 
+  // What a kid's home-screen icon opens: their own screen, or their PIN screen. Never the parent's.
+  if (path === '/me') {
+    path = session.kidToken() ? '/kid' : session.kidLink() ? '/k/' + session.kidLink() : '/login';
+    history.replaceState(null, '', '#' + path);
+  }
+
   // The bare address: send people where they belong.
   if (path === '/') {
     if (session.parentToken()) path = '/home';
@@ -79,6 +86,8 @@ async function route() {
     else path = '/login';
     history.replaceState(null, '', '#' + path);
   }
+
+  useManifest(/^\/k(id)?(\/|$)/.test(path)); // installing from a kid screen makes the kid's icon
 
   for (const [pattern, screen, who] of routes) {
     const match = path.match(pattern);

@@ -3,6 +3,7 @@ import { h, mount, errorBox, showError, clearError, formatLocalTime, formatDay, 
 import { parentShell } from '../layout.js';
 import { approvalButtons } from '../chore-parts.js';
 import { approvalItem } from '../money-parts.js';
+import { installBox } from '../install.js';
 
 export async function render(root) {
   const me = await api('GET', '/me', undefined, { as: 'parent' });
@@ -66,7 +67,8 @@ export async function render(root) {
     h('h1', {}, me.household.name),
     h('p', { class: 'muted' }, `Hi ${me.parent.display_name}!`),
     error, warningBox, approvalsBox, kidsBox,
-    h('p', { class: 'center' }, h('a', { class: 'btn secondary small', href: '#/chores' }, 'Manage chores'))));
+    h('p', { class: 'center' }, h('a', { class: 'btn secondary small', href: '#/chores' }, 'Manage chores')),
+    installBox()));
   try { await load(); } catch (err) { showError(error, err); }
   return () => load();
 }

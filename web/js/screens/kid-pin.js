@@ -1,5 +1,6 @@
 import { api, session } from '../api.js';
 import { h, mount } from '../ui.js';
+import { installBox } from '../install.js';
 
 /** The kid opens their link and types their PIN on a keypad. */
 export async function render(root, linkToken) {
@@ -64,5 +65,6 @@ export async function render(root, linkToken) {
     h('div', { class: 'avatar big' }, preview.kid.avatar),
     h('h1', {}, preview.kid.nickname),
     h('p', { class: 'muted' }, 'Type your PIN'),
-    dots, message, pad));
+    dots, message, pad,
+    installBox()));
 }
