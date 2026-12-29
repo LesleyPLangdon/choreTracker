@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { h, mount, errorBox, showError, clearError, formatValue, formatLocalTime, formatDay, balanceText } from '../ui.js';
+import { h, mount, errorBox, showError, clearError, formatLocalTime, formatDay, balanceText, choreValue } from '../ui.js';
 import { parentShell } from '../layout.js';
 import { approvalButtons } from '../chore-parts.js';
 import { approvalItem } from '../money-parts.js';
@@ -32,7 +32,7 @@ export async function render(root) {
             h('div', { class: 'grow' },
               h('div', { class: 'title' }, item.title, item.slot_label ? h('span', { class: 'muted' }, ` · ${item.slot_label}`) : null),
               h('div', { class: 'muted' },
-                `${item.kid.nickname} · ${formatLocalTime(item.reported_local)}`, item.value ? ` · ${formatValue(item.value, item.currency)}` : '',
+                `${item.kid.nickname} · ${formatLocalTime(item.reported_local)}`, item.value ? ` · ${choreValue(item)}` : '',
                 item.is_late ? h('span', { class: 'tag late', style: 'margin-left:6px' }, 'Late') : null)),
             h('div', { class: 'actions' }, approvalButtons(item.id, item.kid.nickname, load, (e) => showError(error, e)))))
         : h('p', { class: 'muted', style: 'margin:0' }, 'Nothing waiting. 🎉'));

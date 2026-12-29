@@ -189,6 +189,11 @@ export function formatDay(day) {
   return dateFromDay(day).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
 }
 
+/** What a chore gives: "$0.50", or "$0.50 + 5 Robux" when it has a second value. */
+export function choreValue(row) {
+  return [formatValue(row.value, row.currency), formatValue(row.value2, row.currency2)].filter(Boolean).join(' + ');
+}
+
 /** The two currencies side by side: "10 pts · $0.50" (or "0 pts" when both are zero). */
 export function balanceText(amounts) {
   const parts = sortCurrencies(Object.keys(amounts)).filter((c) => amounts[c]).map((c) => formatValue(amounts[c], c));

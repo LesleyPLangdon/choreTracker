@@ -100,7 +100,7 @@ percentages (its balances stay); a kid's "Earned today" skips a removed unit; re
 money first, which looked accidental).
 Existing tests that had to change: the payout test (points are now refused instead of silently paying money), the seed tests (new demo data), and the
 migration count (8 → 9).
-**Phase 6 part 1 (Avatar and Shop) is built on branch `claude/sweet-heisenberg-oyzvm8`, with a pull request into `main`; not yet deployed.**
+**Phase 6 part 1 (Avatar and Shop) is built on branch `claude/sweet-heisenberg-oyzvm8`, merged (PR #8) and deployed to the test site (migration 010).**
 Deploy, then `php scripts/migrate.php` (migration 010). Never reset: existing kids start with the avatar OFF, and a parent turns it on per
 kid in Edit kid (Riley, the new demo kid, only appears on a freshly seeded site). Code: `App\Avatar\Crew` (game points, rank days, messages),
 `App\Avatar\Shop` (buy, refund, save look), `api/data/avatar-catalog.json`, `web/js/avatar/` (drawing ported from `docs/avatar-sample.html`;
@@ -108,4 +108,6 @@ don't redesign its layer order). Adding items: `docs/avatar-items.md`.
 Agreed with Lesley: the necklace draws over the jacket (as the sample does, though the decisions log says under); lowering rank days keeps
 gifts, purchases and the avatar (only buying higher-rank items locks again); a parent adding rank days also opens the avatar.
 Tests run on MariaDB + PHP 8.3 in the cloud (not MySQL 5.7/PHP 8.4). Screens clicked through at phone width in Chromium (not on a real phone).
+**Second value on a chore** (asked for by Lesley, not yet in `docs/decisions.md`; she adds it in the claude.ai project): a chore can give two
+values in different currencies, added with a "+ Add a second value" link under Value. Migration `011` (deploy, then `migrate.php`; no reset).
 Next: Phase 5 (Polish) — home-screen install (PWA) and the visual theme. Later avatar parts: saved fits, earn plan, makeup, games.

@@ -29,10 +29,10 @@ final class InstanceCreator
         // Repeating chores: one instance per slot, if the weekday is scheduled.
         // required_for_date: the instance gates its own day, but only from the chore's required_from day on.
         $this->pdo->prepare(
-            "INSERT INTO chore_instances (household_id, chore_id, slot_id, kid_id, local_date, required_for_date, status, value, currency, game_points, created_at, updated_at)
+            "INSERT INTO chore_instances (household_id, chore_id, slot_id, kid_id, local_date, required_for_date, status, value, currency, value2, currency2, game_points, created_at, updated_at)
              SELECT c.household_id, c.id, s.id, c.kid_id, ?,
                     CASE WHEN c.is_required = 1 AND (c.required_from IS NULL OR c.required_from <= ?) THEN ? ELSE NULL END,
-                    'assigned', c.value, c.currency, COALESCE(c.game_points, CASE WHEN c.currency = 'points' THEN c.value END), ?, ?
+                    'assigned', c.value, c.currency, c.value2, c.currency2, COALESCE(c.game_points, CASE WHEN c.currency = 'points' THEN c.value WHEN c.currency2 = 'points' THEN c.value2 END), ?, ?
              FROM chores c JOIN chore_slots s ON s.chore_id = c.id
              WHERE c.kid_id = ? AND c.schedule_type = 'daily' AND (c.days_of_week & ?) <> 0
                AND c.created_at < ? AND (c.active = 1 OR c.updated_at >= ?)
@@ -42,7 +42,7 @@ final class InstanceCreator
 
         // One-time chores: a single instance per slot, ever, dated the day the chore was created.
         $stmt = $this->pdo->prepare(
-            "SELECT c.id AS chore_id, c.household_id, c.value, c.currency, COALESCE(c.game_points, CASE WHEN c.currency = 'points' THEN c.value END) AS game_points, c.created_at, c.is_required, c.required_from, c.due_date, s.id AS slot_id
+            "SELECT c.id AS chore_id, c.household_id, c.value, c.currency, c.value2, c.currency2, COALESCE(c.game_points, CASE WHEN c.currency = 'points' THEN c.value WHEN c.currency2 = 'points' THEN c.value2 END) AS game_points, c.created_at, c.is_required, c.required_from, c.due_date, s.id AS slot_id
              FROM chores c JOIN chore_slots s ON s.chore_id = c.id
              WHERE c.kid_id = ? AND c.schedule_type = 'one_off'
                AND c.created_at < ? AND (c.active = 1 OR c.updated_at >= ?)
@@ -51,8 +51,8 @@ final class InstanceCreator
         );
         $stmt->execute([$kidId, $dayEnd, $dayEnd, $dayEnd, $dayEnd]);
         $insert = $this->pdo->prepare(
-            "INSERT INTO chore_instances (household_id, chore_id, slot_id, kid_id, local_date, required_for_date, status, value, currency, game_points, created_at, updated_at)
-             VALUES (?, ?, ?, ?, ?, ?, 'assigned', ?, ?, ?, ?, ?)
+            "INSERT INTO chore_instances (household_id, chore_id, slot_id, kid_id, local_date, required_for_date, status, value, currency, value2, currency2, game_points, created_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, 'assigned', ?, ?, ?, ?, ?, ?, ?)
              ON DUPLICATE KEY UPDATE local_date = VALUES(local_date)"
         );
         foreach ($stmt->fetchAll() as $c) {
@@ -62,7 +62,7 @@ final class InstanceCreator
             if ((int) $c['is_required'] === 1) {
                 $gate = max($c['due_date'] ?? $createdDay, $c['required_from'] ?? $createdDay);
             }
-            $insert->execute([$c['household_id'], $c['chore_id'], $c['slot_id'], $kidId, $createdDay, $gate, $c['value'], $c['currency'], $c['game_points'], $now, $now]);
+            $insert->execute([$c['household_id'], $c['chore_id'], $c['slot_id'], $kidId, $createdDay, $gate, $c['value'], $c['currency'], $c['value2'], $c['currency2'], $c['game_points'], $now, $now]);
         }
     }
 

@@ -159,7 +159,7 @@ final class InstanceService
     {
         $time = $this->chores->householdTime($householdId);
         $stmt = $this->pdo->prepare(
-            "SELECT i.id, i.value, i.currency, i.reported_at, i.is_late, c.title, s.label, k.id AS kid_id, k.nickname, k.avatar,
+            "SELECT i.id, i.value, i.currency, i.value2, i.currency2, i.reported_at, i.is_late, c.title, s.label, k.id AS kid_id, k.nickname, k.avatar,
                     (SELECT COUNT(*) FROM chore_slots s2 WHERE s2.chore_id = c.id AND s2.active = 1) AS slot_count
              FROM chore_instances i
              JOIN chores c ON c.id = i.chore_id
@@ -179,6 +179,8 @@ final class InstanceService
                 'slot_label' => (int) $r['slot_count'] > 1 ? $r['label'] : null,
                 'value' => $r['value'] !== null ? (int) $r['value'] : null,
                 'currency' => $r['currency'],
+                'value2' => $r['value2'] !== null ? (int) $r['value2'] : null,
+                'currency2' => $r['currency2'],
                 'reported_at' => $r['reported_at'],
                 'reported_local' => $time->utcToLocal($r['reported_at']),
                 'is_late' => (bool) $r['is_late'],
@@ -381,29 +383,32 @@ final class InstanceService
     }
 
     /**
-     * Record the earning in the PENDING bucket — once per approval, and only if the chore has a value. (After an
+     * Record the earnings in the PENDING bucket — once per approval, and only for the values the chore has. (After an
      * approval is undone its earning is offset to zero, so approving again earns again.) Where it goes next —
      * Spending now, or stays locked, or forfeited — is decided by DayRules::reconcile().
      * The earning belongs to the household day it was reported done (back-filled chores: the day filled in).
      */
     private function earn(array $i, HouseholdTime $time, ?int $parentId): void
     {
-        $value = $i['value'] !== null ? (int) $i['value'] : 0;
-        if ($value <= 0 || $i['currency'] === null) {
-            return;
+        // A chore can give two values, each in its own currency.
+        foreach ([[$i['value'], $i['currency']], [$i['value2'], $i['currency2']]] as [$amount, $currency]) {
+            $value = (int) $amount;
+            if ($value <= 0 || $currency === null) {
+                continue;
+            }
+            $net = $this->pdo->prepare("SELECT COALESCE(SUM(amount), 0) FROM ledger_entries WHERE chore_instance_id = ? AND currency = ? AND entry_type = 'earning'");
+            $net->execute([$i['id'], $currency]);
+            if ((int) $net->fetchColumn() > 0) {
+                continue;
+            }
+            $this->ledger->append((int) $i['household_id'], (int) $i['kid_id'], $currency, 'pending', 'earning', $value, [
+                'chore_instance_id' => (int) $i['id'],
+                'local_date' => $this->earningDay((int) $i['id'], $time),
+                'created_by_type' => $parentId !== null ? 'parent' : 'system',
+                'created_by_id' => $parentId,
+                'action' => 'earning', 'batch' => $this->ledger->newBatch(),
+            ]);
         }
-        $net = $this->pdo->prepare("SELECT COALESCE(SUM(amount), 0) FROM ledger_entries WHERE chore_instance_id = ? AND entry_type = 'earning'");
-        $net->execute([$i['id']]);
-        if ((int) $net->fetchColumn() > 0) {
-            return;
-        }
-        $this->ledger->append((int) $i['household_id'], (int) $i['kid_id'], $i['currency'], 'pending', 'earning', $value, [
-            'chore_instance_id' => (int) $i['id'],
-            'local_date' => $this->earningDay((int) $i['id'], $time),
-            'created_by_type' => $parentId !== null ? 'parent' : 'system',
-            'created_by_id' => $parentId,
-            'action' => 'earning', 'batch' => $this->ledger->newBatch(),
-        ]);
     }
 
     /** The household day an instance's earnings belong to. */
@@ -471,6 +476,8 @@ final class InstanceService
             'slot_label' => (int) $r['slot_count'] > 1 ? $r['label'] : null,
             'value' => $r['value'] !== null ? (int) $r['value'] : null,
             'currency' => $r['currency'],
+            'value2' => $r['value2'] !== null ? (int) $r['value2'] : null,
+            'currency2' => $r['currency2'],
             'status' => $r['status'],
             'is_late' => (bool) $r['is_late'],
             'past_due_by' => $openToAct && $pastDueBy,

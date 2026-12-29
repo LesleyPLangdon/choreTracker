@@ -1,6 +1,6 @@
 // Small pieces shared by the parent screens that show chores (Home approvals and a kid's day).
 import { api } from './api.js';
-import { h, askNote, toast, formatValue, formatDue, formatDay, formatClock } from './ui.js';
+import { h, askNote, toast, choreValue, formatDue, formatDay, formatClock } from './ui.js';
 import { refreshBadge } from './layout.js';
 
 /** Approve / Send back buttons for something waiting on a parent. `after()` reloads the screen. */
@@ -39,7 +39,7 @@ export function choreTitle(row, today) {
   return h('div', { class: 'grow' },
     h('div', { class: 'title' }, row.title, row.slot_label ? h('span', { class: 'muted' }, ` · ${row.slot_label}`) : null),
     h('div', { class: 'muted' },
-      [formatValue(row.value, row.currency), row.due_date ? formatDue(row.due_date, today) : null].filter(Boolean).join(' · ')));
+      [choreValue(row), row.due_date ? formatDue(row.due_date, today) : null].filter(Boolean).join(' · ')));
 }
 
 /** Little status tags for a chore row. `kid` switches the wording to what a kid should see. */

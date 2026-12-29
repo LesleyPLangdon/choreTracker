@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { h, mount, formatValue, formatClock, formatDue, describeDays, errorBox, showError } from '../ui.js';
+import { h, mount, formatClock, formatDue, describeDays, errorBox, showError, choreValue } from '../ui.js';
 import { parentShell } from '../layout.js';
 
 /** The list of chores, with Add and Edit. */
@@ -32,7 +32,7 @@ function card(chore, today) {
     h('div', { class: 'row' },
       h('div', { class: 'grow' },
         h('div', { class: 'title', style: 'font-weight:700' }, chore.title),
-        h('div', { class: 'muted' }, [formatValue(chore.value, chore.currency) || 'No value', schedule].join(' · ')),
+        h('div', { class: 'muted' }, [choreValue(chore) || 'No value', schedule].join(' · ')),
         slots.length ? h('div', { class: 'muted' }, slots.join(' | ')) : null,
         h('div', {}, chore.required ? h('span', { class: 'tag req' }, 'Required') : null, chore.auto_approve ? h('span', { class: 'tag' }, 'Auto-approve') : null)),
       h('a', { class: 'btn secondary small', href: `#/chores/edit/${chore.id}` }, 'Edit')),

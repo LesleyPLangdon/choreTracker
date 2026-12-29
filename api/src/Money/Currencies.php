@@ -44,7 +44,7 @@ final class Currencies
     public function uses(int $kidId, string $currency): bool
     {
         $checks = [
-            "SELECT 1 FROM chores WHERE kid_id = ? AND currency = ? AND active = 1 LIMIT 1",
+            "SELECT 1 FROM chores WHERE kid_id = ? AND ? IN (currency, currency2) AND active = 1 LIMIT 1",
             "SELECT 1 FROM ledger_entries WHERE kid_id = ? AND currency = ? LIMIT 1",
             "SELECT 1 FROM goals WHERE kid_id = ? AND currency = ? AND status IN ('requested', 'active', 'reached', 'used') LIMIT 1",
             "SELECT 1 FROM bucket_settings WHERE kid_id = ? AND currency = ? AND savings_pct + giving_pct > 0 LIMIT 1",
