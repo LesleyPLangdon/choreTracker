@@ -2,6 +2,7 @@ import { api } from '../api.js';
 import { h, mount, field, errorBox, showError, clearError, toast, parseAmount, amountToInput, DAY_NAMES } from '../ui.js';
 import { currencyChoices, currencyLabel, usesCents } from '../units.js';
 import { parentShell } from '../layout.js';
+import { loadCatalog } from '../avatar/catalog.js';
 
 /** Add a chore (no id) or edit one (id of the chore as listed on the Chores screen). */
 export async function render(root, id) {
@@ -40,6 +41,17 @@ export async function render(root, id) {
   };
   kind.addEventListener('change', syncValueFields);
   syncValueFields();
+
+  // ---- game points (only when a kid with the avatar on has this chore) ----
+  const gamePoints = h('input', { inputmode: 'numeric', autocomplete: 'off', value: group?.game_points ?? '' });
+  const priceHint = h('p', { class: 'hint', style: 'margin:6px 0 0' });
+  loadCatalog().then((catalog) => {
+    const prices = catalog.items.filter((i) => i.access === 'buy').map((i) => i.price);
+    priceHint.textContent = `Items cost ${Math.min(...prices)} to ${Math.max(...prices)} game points. Fantasy skin is ${catalog.fantasy.price}.`;
+  }).catch(() => { /* the hint is just a help */ });
+  const gameBox = h('div', {}, h('label', {}, 'Game points'), gamePoints, priceHint);
+  const gameSpot = h('div', {}); // below the value, for chores that aren't in points
+  const gameSpotMore = h('div', {}); // under More options, for points chores
 
   // ---- schedule ----
   const startsOneOff = group?.schedule_type === 'one_off';
@@ -124,9 +136,25 @@ export async function render(root, id) {
     whoBox = h('div', {}, h('label', {}, 'Assign to'), h('div', { class: 'chips' }, kidChecks));
   }
 
+  function syncGamePoints() {
+    const chosen = () => {
+      if (!editing) return kidChecks.filter((l) => l.querySelector('input').checked).map((l) => kids.find((k) => String(k.id) === l.querySelector('input').value).avatar_enabled);
+      return group.kids.filter((k) => applyTo === 'all' || String(k.chore_id) === applyTo).map((k) => k.avatar_on);
+    };
+    const points = kind.value === 'points';
+    (points ? gameSpotMore : gameSpot).append(gameBox);
+    gameBox.hidden = !chosen().some(Boolean);
+    gamePoints.placeholder = points ? 'Same as the points' : 'None';
+  }
+
   // ---- build the request ----
   function collect() {
     const body = { title: title.value.trim(), schedule_type: schedType(), auto_approve: autoApprove.checked, required: required.checked, overdue_behavior: overdue.value };
+    if (!gameBox.hidden) { // left out when hidden, so an edit keeps what the chore had
+      const text = gamePoints.value.trim();
+      if (text !== '' && !/^\d+$/.test(text)) throw new Error('Enter game points as a whole number, or leave them blank.');
+      body.game_points = text === '' ? null : Number(text);
+    }
     if (kind.value !== 'none') {
       const text = amount.value.trim();
       const value = parseAmount(text, kind.value);
@@ -157,6 +185,7 @@ export async function render(root, id) {
     field('Chore', title),
     h('label', {}, 'Value'),
     h('div', { class: 'inline' }, kind, amount),
+    gameSpot,
     h('label', {}, 'When'),
     h('div', { class: 'row wrap' }, repeats, oneTime),
     daysBox, dueBox,
@@ -165,6 +194,7 @@ export async function render(root, id) {
     h('p', { class: 'hint', style: 'margin:0' }, 'Earnings stay locked until every required chore is done and approved. If a day ends with one not done, that day\'s earnings are forfeited. Changes start tomorrow.'),
     h('details', {},
       h('summary', {}, 'More options'),
+      gameSpotMore,
       h('label', {}, 'Times of day'),
       h('p', { class: 'hint', style: 'margin:0' }, 'Most chores happen once a day. Add more for things like Morning and Evening. "Due by" is just a heads-up: kids can still finish later and it gets a "late" tag.'),
       slotsBox, addSlotButton,
@@ -172,6 +202,9 @@ export async function render(root, id) {
       field('If it isn\'t done', overdue)),
     error,
     h('button', { type: 'submit', class: 'block' }, editing ? 'Save changes' : 'Add chore'));
+
+  form.addEventListener('change', syncGamePoints);
+  syncGamePoints();
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();

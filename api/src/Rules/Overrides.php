@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Rules;
 
+use App\Avatar\Crew;
 use App\Chores\ChoreService;
 use App\Chores\InstanceCreator;
 use App\Chores\InstanceService;
@@ -33,6 +34,7 @@ final class Overrides
         private InstanceService $instances,
         private DayRules $rules,
         private Wallet $wallet,
+        private Crew $crew,
     ) {}
 
     // ---- back-fill -----------------------------------------------------------------------------------
@@ -85,6 +87,7 @@ final class Overrides
             $this->rules->saveStatus($row, 'unlocked', $parentId, $note);
             $this->rules->reverseForfeit($householdId, $kidId, $day, $parentId);
             $this->rules->moveToSpending($householdId, $kidId, $day, $parentId);
+            $this->crew->check($kidId);
             $this->log($householdId, $kidId, $day, null, 'unlock', $parentId, $note);
             return $this->dayStatus($kidId, $day);
         });
@@ -137,6 +140,7 @@ final class Overrides
             $this->pdo->prepare(
                 "UPDATE chore_instances SET status = 'reported_done', approved_by_parent_id = NULL, approved_at = NULL, updated_at = ? WHERE id = ?"
             )->execute([$now, $instanceId]);
+            $this->crew->onUndone($kidId, $instanceId, $parentId);
             $this->log($householdId, (int) $i['kid_id'], $i['local_date'], $instanceId, 'undo_approval', $parentId, $note);
             $this->instances->reconcileFor($instanceId, $time);
             return $this->instances->single($instanceId, $time);
@@ -380,7 +384,7 @@ final class Overrides
             'SELECT i.*, c.schedule_type FROM chore_instances i JOIN chores c ON c.id = i.chore_id WHERE i.id = ?'
         );
         $stmt->execute([$instanceId]);
-        $this->instances->earnPublic($stmt->fetch(), $time, $this->clock->nowSql(), $parentId);
+        $this->instances->onApproved($stmt->fetch(), $time, $parentId);
     }
 
     private function log(int $householdId, int $kidId, string $day, ?int $instanceId, string $action, int $parentId, ?string $note): void

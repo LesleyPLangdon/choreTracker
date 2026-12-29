@@ -170,3 +170,47 @@ dialog::backdrop { background: rgba(20, 28, 45, .5); }
 dialog form label { margin-top: 10px; }
 dialog .checks { display: flex; flex-wrap: wrap; gap: 6px; }
 dialog .checks label { font-weight: 600; margin: 0; }
+
+/* ---- Phase 6: avatar ---- */
+.home-avatar { display: block; height: 240px; width: 160px; margin: 0 auto 6px; }
+.news { background: #fff8e1; border-color: #f0dca0; text-align: center; }
+.news-actions { justify-content: center; margin-top: 8px; }
+/* The stage stays in view while the kid scrolls the wardrobe below it. */
+.stage { position: sticky; top: 0; z-index: 5; background: linear-gradient(#cfe4ff 0%, #e9f2ff 68%, #e9dcc0 68%, #e2d2ae 100%); border-radius: var(--radius); padding: 8px; margin-bottom: 8px; }
+#sim-banner:not([hidden]) ~ #app .stage { top: 34px; }
+.avatar-canvas { display: block; height: 30vh; min-height: 210px; max-height: 420px; aspect-ratio: 2 / 3; margin: 0 auto; }
+.stage .avatar.big { margin: 30px auto; background: #fff; }
+.hud { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.pill { background: #fff; border-radius: 99px; padding: 4px 12px; font-weight: 700; font-size: .9rem; white-space: nowrap; }
+.latest { font-size: .82rem; font-weight: 600; text-align: right; }
+.trybar { background: var(--text); color: #fff; border-radius: 10px; padding: 8px 10px; margin-top: 6px; display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; font-size: .92rem; }
+.trybar button.secondary { background: #e8edf7; }
+.tabs { display: flex; gap: 6px; margin-bottom: 8px; }
+.tabs button { flex: 1; background: #e8edf7; color: var(--text); padding: 10px; }
+.tabs button[aria-selected=true] { background: var(--primary); color: #fff; }
+.pane-title { margin: 16px 0 8px; font-size: 1rem; }
+.pane-title:first-child { margin-top: 0; }
+.picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.picks .pick { background: #fff; color: var(--text); border: 2px solid var(--line); padding: 5px 4px 7px; font-weight: 600; }
+.picks .pick:hover { background: #f5f7fb; }
+.picks .pick[aria-pressed=true] { border-color: var(--primary); background: #eaf1ff; }
+.picks canvas { display: block; width: 100%; aspect-ratio: 1; }
+.picks .nm { display: block; font-size: .86rem; line-height: 1.2; margin-top: 4px; }
+.picks .st { display: block; font-size: .8rem; font-weight: 500; color: var(--muted); }
+.picks .st.buy { color: var(--primary-dark); font-weight: 700; }
+.swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+.swatches button { width: 42px; height: 42px; padding: 0; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 1px var(--line); }
+.swatches button[aria-pressed=true] { box-shadow: 0 0 0 3px var(--primary); }
+.slots { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.slots button { background: #e8edf7; color: var(--text); border-radius: 99px; padding: 7px 12px; font-size: .9rem; }
+.slots button[aria-pressed=true] { background: var(--text); color: #fff; }
+.rankbox { background: var(--primary); color: #fff; border-radius: 10px; padding: 14px; }
+.rankbox h2 { font-size: 1.5rem; margin: 0; }
+.rankbox p { margin: 6px 0 0; }
+.rankbox .progress { background: var(--primary-dark); }
+.rankbox .progress .bar { background: #f2c14e; }
+.ladder { list-style: none; margin: 0; padding: 0; }
+.ladder li { display: flex; flex-wrap: wrap; gap: 2px 12px; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.ladder b { flex: 1 1 110px; }
+.ladder span { flex: 1 1 160px; color: var(--muted); font-size: .9rem; }
+.ladder li.now b { color: var(--primary); }

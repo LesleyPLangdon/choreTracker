@@ -1,0 +1,8 @@
+# Avatar art keeps the same file names when it is redrawn, so make browsers check for a newer copy.
+# (Unchanged images are not downloaded again.) This lives here because the deploy never overwrites the
+# top-level .htaccess, where cPanel keeps the PHP version.
+<IfModule mod_headers.c>
+  <FilesMatch "\.webp$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>

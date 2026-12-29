@@ -3,6 +3,7 @@ import { h, mount, errorBox, showError, clearError, toast, formDialog, formatVal
 import { allowsPayout, currencyChoices, currencyLabel, currencyOptions, usesCents } from '../units.js';
 import { parentShell } from '../layout.js';
 import { bucketSettingsDialog, goalDialog } from '../money-parts.js';
+import { gameCard } from '../avatar/parent-card.js';
 
 const parent = { as: 'parent' };
 
@@ -14,7 +15,8 @@ export async function render(root, kidId) {
   async function load() {
     clearError(error);
     const d = await api('GET', `/kids/${kidId}/money`, undefined, parent);
-    mount(body, header(d), balances(d), actions(d), goals(d), activity(d));
+    const game = await gameCard(kidId, reload, (e) => showError(error, e));
+    mount(body, header(d), balances(d), actions(d), game, goals(d), activity(d));
   }
   const reload = () => load().catch((e) => showError(error, e));
   const attempt = (fn) => async () => { try { await fn(); } catch (err) { showError(error, err); } };

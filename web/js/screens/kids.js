@@ -14,6 +14,13 @@ function avatarPicker(avatars, selected) {
       h('span', {}, a))));
 }
 
+function avatarSwitch(checked) {
+  return h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'avatar_enabled', checked }), 'Build-an-avatar: earn outfits by doing chores');
+}
+
+/** The form's fields as the API wants them (an unticked box would otherwise be left out). */
+const kidFields = (form) => ({ ...Object.fromEntries(form), avatar_enabled: form.has('avatar_enabled') });
+
 function linkUrl(token) {
   return appBaseUrl() + '#/k/' + token;
 }
@@ -26,12 +33,13 @@ export async function render(root) {
   const addError = errorBox();
   const addForm = h('form', {},
     field('Nickname', h('input', { name: 'nickname', required: true, maxlength: 30, autocomplete: 'off' })),
-    field('Avatar', avatarPicker(data.avatars)),
+    field('Little figure', avatarPicker(data.avatars)),
+    avatarSwitch(true),
     field('PIN (4 to 6 digits)', h('input', { name: 'pin', inputmode: 'numeric', pattern: '\\d{4,6}', minlength: 4, maxlength: 6, required: true, autocomplete: 'off' })),
     addError,
     h('button', { type: 'submit', class: 'block' }, 'Add kid'));
   onSubmit(addForm, addError, async (form) => {
-    const result = await api('POST', '/kids', Object.fromEntries(form), { as: 'parent' });
+    const result = await api('POST', '/kids', kidFields(form), { as: 'parent' });
     freshLinks.set(result.kid.id, result.link_token);
     toast('Kid added');
     redraw();
@@ -125,13 +133,14 @@ function editDialog(kid, avatars, redraw) {
   const form = h('form', {},
     h('h2', {}, 'Edit ' + kid.nickname),
     field('Nickname', h('input', { name: 'nickname', required: true, maxlength: 30, value: kid.nickname })),
-    field('Avatar', avatarPicker(avatars, kid.avatar)),
+    field('Little figure', avatarPicker(avatars, kid.avatar)),
+    avatarSwitch(kid.avatar_enabled),
     error,
     h('div', { class: 'row', style: 'margin-top:16px' },
       h('button', { type: 'submit' }, 'Save'),
       h('button', { type: 'button', class: 'secondary', onclick: () => dialog.close() }, 'Cancel')));
   onSubmit(form, error, async (data) => {
-    await api('PUT', `/kids/${kid.id}`, Object.fromEntries(data), { as: 'parent' });
+    await api('PUT', `/kids/${kid.id}`, kidFields(data), { as: 'parent' });
     dialog.close();
     redraw();
   });

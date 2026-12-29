@@ -37,8 +37,8 @@ final class Seeder
         if ($one("SELECT COUNT(*) FROM parents WHERE email NOT IN ('test@example.com', 'parent2@example.com')") > 0) {
             $reasons[] = 'there are accounts other than the two demo parents';
         }
-        if ($one("SELECT COUNT(*) FROM kids WHERE nickname NOT IN ('Alex', 'Sam')") > 0) {
-            $reasons[] = 'there are kids other than Alex and Sam';
+        if ($one("SELECT COUNT(*) FROM kids WHERE nickname NOT IN ('Alex', 'Sam', 'Riley')") > 0) {
+            $reasons[] = 'there are kids other than the demo kids';
         }
         if ($one("SELECT COUNT(*) FROM chore_instances WHERE status IN ('reported_done', 'approved', 'sent_back')") > 0
             || $one("SELECT COUNT(*) FROM ledger_entries WHERE entry_type <> 'parent_adjustment'") > 0) {
@@ -84,13 +84,14 @@ final class Seeder
         $links = [];
         $kidIds = [];
         $kid = $this->pdo->prepare(
-            'INSERT INTO kids (household_id, nickname, avatar, pin_hash, link_token_hash, active, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 1, ?, ?)'
+            'INSERT INTO kids (household_id, nickname, avatar, avatar_enabled, avatar_enabled_at, pin_hash, link_token_hash, active, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?)'
         );
-        foreach ([['Alex', '🦊'], ['Sam', '🐼']] as [$nickname, $avatar]) {
+        // Alex and Riley play the avatar game; Sam has it off. Riley has no approved chores yet (the first-day flow).
+        foreach ([['Alex', '🦊', 1], ['Sam', '🐼', 0], ['Riley', '🐸', 1]] as [$nickname, $avatar, $game]) {
             // TEST SITE ONLY, and only demo kids: a simple, fixed link (alex_test, sam_test) so it never has to be copied or hunted for.
             // Real kids always get long random links (KidController); this is safe only because the seed refuses to run off the test site.
             $token = strtolower($nickname) . '_test';
-            $kid->execute([$householdId, $nickname, $avatar, password_hash(self::KID_PIN, PASSWORD_DEFAULT), Tokens::hash($token), $now, $now]);
+            $kid->execute([$householdId, $nickname, $avatar, $game, $game ? $now : null, password_hash(self::KID_PIN, PASSWORD_DEFAULT), Tokens::hash($token), $now, $now]);
             $links[$nickname] = $token;
             $kidIds[] = (int) $this->pdo->lastInsertId();
         }
@@ -107,14 +108,14 @@ final class Seeder
     {
         $sv = new Services($this->pdo, $this->clock);
         $chores = $sv->chores;
-        [$alex, $sam] = $kidIds;
+        [$alex, $sam, $riley] = $kidIds;
         $time = $chores->householdTime($householdId);
         // The coming Sunday (today, if today is Sunday).
         $today = $time->today();
         $untilSunday = (7 - HouseholdTime::isoWeekday($today)) % 7;
         $sunday = (new \DateTimeImmutable($today))->modify("+$untilSunday days")->format('Y-m-d');
 
-        $both = ['kid_ids' => $kidIds];
+        $both = ['kid_ids' => [$alex, $sam]];
         $alexOnly = ['kid_ids' => [$alex]];
         $make = fn (array $chore, array $who) => $chores->create($householdId, $chore + $who);
         $make(['title' => 'Make bed', 'value' => 10, 'currency' => 'points', 'required' => true], $both);
@@ -127,6 +128,24 @@ final class Seeder
         $make(['title' => 'Rake the front yard', 'schedule_type' => 'one_off', 'due_date' => $sunday, 'value' => 500, 'currency' => 'money'], $alexOnly);
         $make(['title' => 'Get dressed', 'days' => [1, 2, 3, 4, 5]], $alexOnly);
         $make(['title' => 'Pack backpack', 'days' => [1, 2, 3, 4, 5]], $alexOnly);
+
+        $make(['title' => 'Water the plants', 'value' => 10, 'currency' => 'points'], ['kid_ids' => [$riley]]);
+        $make(['title' => 'Set the table', 'value' => 15, 'currency' => 'points'], ['kid_ids' => [$riley]]);
+
+        // Alex's avatar: a week of rank days and some game points (given as a parent adjustment), two purchases, built.
+        $sv->crew->adjustDays($alex, $parentId, 8, 'Demo: a head start');
+        $sv->crew->append($alex, 200, 'adjust', ['note' => 'Demo: a head start', 'parent_id' => $parentId]);
+        $sv->shop->buy($alex, 'top-hoodie');
+        $sv->shop->buy($alex, 'earrings-studs');
+        $sv->shop->saveLook($alex, [
+            'body' => 0, 'skin' => 'medium', 'fantasy' => null, 'face' => 'face-1', 'eye' => 0, 'hair' => 'bun', 'hairColor' => 1,
+            'wear' => ['top' => 'top-hoodie', 'jacket' => null, 'bottoms' => 'bottoms-jeans', 'dress' => null, 'shoes' => 'shoes-sneakers',
+                'hat' => null, 'held' => null, 'earrings' => 'earrings-studs', 'necklace' => null, 'bracelet' => null, 'glasses' => null],
+            'colors' => ['top-hoodie' => ['main' => 7], 'shoes-sneakers' => ['main' => 0, 'accent' => 7]],
+        ]);
+        foreach (array_keys($sv->crew->milestones($alex)) as $m) {
+            $sv->crew->seen($alex, $m);
+        }
 
         // Custom units (Phase 4.5). Alex uses both; Sam stays points-only and never sees them.
         $minutes = $sv->units->create($householdId, 'minutes')['key'];

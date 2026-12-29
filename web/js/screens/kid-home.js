@@ -2,12 +2,18 @@ import { api, session } from '../api.js';
 import { h, mount, errorBox, showError, clearError, balanceText, formatClock, formatDay, formatValue, progress, amountsText } from '../ui.js';
 import { choreTitle, choreTags } from '../chore-parts.js';
 import { currencyChoices } from '../units.js';
+import { loadCatalog, startingLook } from '../avatar/catalog.js';
+import { drawAvatar } from '../avatar/draw.js';
+import { newsCard } from '../avatar/news.js';
 
 /** The kid's day: lock status, today's chores, Done / Undo, what they've earned, and their Spending balance. */
 export async function render(root) {
   const error = errorBox();
   const header = h('div', { class: 'center' });
   const noticeBox = h('div', {});
+  const newsBox = h('div', {});
+  const figure = h('canvas', { width: 512, height: 768, class: 'home-avatar', role: 'img', 'aria-label': 'Your avatar' });
+  let drawn = '';
   const statusBox = h('div', { class: 'card daybox' });
   const moneyBox = h('div', { class: 'card' });
   const goalsBox = h('div', {});
@@ -27,13 +33,36 @@ export async function render(root) {
 
   async function load() {
     const data = await api('GET', '/kid/today', undefined, { as: 'kid' });
-    mount(header,
-      h('div', { class: 'avatar big' }, data.kid.avatar),
-      h('h1', {}, `Hi, ${data.kid.nickname}!`));
+    paintHeader(data);
     paintNotices(data);
     paintStatus(data);
     paintMoney(data.summary, data.earned_today);
     paintList(data);
+    if (data.crew.on) {
+      linksBox.prepend(h('a', { class: 'btn secondary small', href: '#/kid/avatar' }, `⚓ Avatar (${data.crew.balance} game pts)`));
+    }
+  }
+
+  // The avatar game: once built, the avatar stands where the big emoji was. Off = just the emoji, as before.
+  function paintHeader(data) {
+    const { crew } = data;
+    const built = crew.on && crew.unlocked && crew.look;
+    mount(header,
+      built ? h('a', { href: '#/kid/avatar', 'aria-label': 'Open your avatar' }, figure) : h('div', { class: 'avatar big' }, data.kid.avatar),
+      h('h1', {}, `Hi, ${data.kid.nickname}!`),
+      crew.on && !crew.unlocked ? h('p', { class: 'muted' }, 'Your first approved chore unlocks your avatar.') : null);
+    mount(newsBox, crew.on ? newsCard(crew.news, {
+      look: crew.look,
+      build: () => { location.hash = '#/kid/avatar'; },
+      after: () => load(),
+      fail: (err) => showError(error, err),
+    }) : null);
+    const wanted = built ? JSON.stringify(crew.look) : '';
+    if (built && wanted !== drawn) {
+      drawn = wanted;
+      loadCatalog().then((catalog) => drawAvatar(figure, catalog, { ...startingLook(catalog), ...crew.look, colors: { ...crew.look.colors } }))
+        .catch((err) => showError(error, err));
+    }
   }
 
   function dayName(date, today) {
@@ -118,7 +147,7 @@ export async function render(root) {
 
   mount(root,
     h('div', { class: 'top-actions' }, h('span', {}), refreshButton),
-    header, noticeBox, error, statusBox, moneyBox, goalsBox, linksBox, listBox,
+    header, newsBox, noticeBox, error, statusBox, moneyBox, goalsBox, linksBox, listBox,
     h('p', { class: 'center' }, h('button', {
       class: 'link',
       onclick: async () => {

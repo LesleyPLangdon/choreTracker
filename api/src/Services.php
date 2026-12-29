@@ -4,6 +4,9 @@ declare(strict_types=1);
 namespace App;
 
 use App\Approvals\ApprovalList;
+use App\Avatar\Catalog;
+use App\Avatar\Crew;
+use App\Avatar\Shop;
 use App\Chores\ChoreService;
 use App\Chores\InstanceCreator;
 use App\Chores\InstanceService;
@@ -25,6 +28,9 @@ use PDO;
 final class Services
 {
     public readonly Ledger $ledger;
+    public readonly Catalog $catalog;
+    public readonly Crew $crew;
+    public readonly Shop $shop;
     public readonly ChoreService $chores;
     public readonly InstanceCreator $creator;
     public readonly Units $units;
@@ -46,14 +52,17 @@ final class Services
     {
         $this->ledger = new Ledger($pdo, $clock);
         $this->units = new Units($pdo, $clock);
+        $this->catalog = new Catalog(dirname(__DIR__) . '/data/avatar-catalog.json');
+        $this->crew = new Crew($pdo, $clock, $this->catalog);
+        $this->shop = new Shop($pdo, $clock, $this->catalog, $this->crew);
         $this->currencies = new Currencies($pdo, $this->units);
         $this->chores = new ChoreService($pdo, $clock, $this->units);
         $this->creator = new InstanceCreator($pdo, $clock, $this->chores);
         $this->buckets = new Buckets($pdo, $clock, $this->units);
-        $this->rules = new DayRules($pdo, $clock, $this->ledger, $this->chores, $this->buckets);
-        $this->instances = new InstanceService($pdo, $clock, $this->ledger, $this->chores, $this->creator, $this->rules, $this->currencies);
+        $this->rules = new DayRules($pdo, $clock, $this->ledger, $this->chores, $this->buckets, $this->crew);
+        $this->instances = new InstanceService($pdo, $clock, $this->ledger, $this->chores, $this->creator, $this->rules, $this->currencies, $this->crew);
         $this->wallet = new Wallet($pdo, $clock, $this->ledger, $this->units);
-        $this->overrides = new Overrides($pdo, $clock, $this->ledger, $this->chores, $this->creator, $this->instances, $this->rules, $this->wallet);
+        $this->overrides = new Overrides($pdo, $clock, $this->ledger, $this->chores, $this->creator, $this->instances, $this->rules, $this->wallet, $this->crew);
         $this->settler = new Settler($pdo, $clock, $this->chores, $this->creator, $this->rules);
         $this->goals = new GoalService($pdo, $clock, $this->ledger, $this->units);
         $this->rewards = new RewardService($pdo, $clock, $this->ledger, $this->goals, $this->units);

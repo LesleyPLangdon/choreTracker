@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App;
 
 use App\Controllers\AccountController;
+use App\Controllers\AvatarController;
 use App\Controllers\ChallengeController;
 use App\Controllers\ChoreController;
 use App\Controllers\DayController;
@@ -127,7 +128,7 @@ final class App
         $sv = $this->services;
         $this->settler = $sv->settler;
         $choreCtl = new ChoreController(...$args, ...[$sv->chores, $sv->instances]);
-        $dayCtl = new DayController(...$args, ...[$sv->instances, $sv->approvals, $sv->summary]);
+        $dayCtl = new DayController(...$args, ...[$sv->instances, $sv->approvals, $sv->summary, $sv->crew]);
         $rulesCtl = new RulesController(...$args, ...[$sv->overrides]);
         $statusCtl = new StatusController(...$args);
         $goalCtl = new GoalController(...$args, ...[$sv]);
@@ -135,6 +136,7 @@ final class App
         $challengeCtl = new ChallengeController(...$args, ...[$sv]);
         $moneyCtl = new MoneyController(...$args, ...[$sv]);
         $unitCtl = new UnitController(...$args, ...[$sv]);
+        $avatarCtl = new AvatarController(...$args, ...[$sv]);
         $r = $this->router;
 
         $r->add('POST', '/register', [$account, 'register']);
@@ -230,6 +232,17 @@ final class App
         $r->add('POST', '/kid/rewards/{id}/save', [$rewardCtl, 'kidSave']);
         $r->add('POST', '/kid/reward-requests/{id}/cancel', [$rewardCtl, 'kidCancel']);
         $r->add('GET', '/kid/challenges', [$challengeCtl, 'kidIndex']);
+
+        // Avatar and shop (Phase 6)
+        $r->add('GET', '/avatar/catalog', [$avatarCtl, 'catalog']);
+        $r->add('GET', '/kid/avatar', [$avatarCtl, 'show']);
+        $r->add('PUT', '/kid/avatar/look', [$avatarCtl, 'saveLook']);
+        $r->add('POST', '/kid/avatar/buy', [$avatarCtl, 'buy']);
+        $r->add('POST', '/kid/avatar/seen', [$avatarCtl, 'seen']);
+        $r->add('GET', '/kids/{id}/avatar', [$avatarCtl, 'overview']);
+        $r->add('POST', '/kids/{id}/avatar/points', [$avatarCtl, 'adjustPoints']);
+        $r->add('POST', '/kids/{id}/avatar/days', [$avatarCtl, 'adjustDays']);
+        $r->add('POST', '/kids/{id}/avatar/purchases/{purchase}/refund', [$avatarCtl, 'refund']);
 
         $r->add('GET', '/kid/today', [$dayCtl, 'kidToday']);
         $r->add('POST', '/kid/instances/{id}/done', [$dayCtl, 'kidDone']);

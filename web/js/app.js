@@ -22,6 +22,7 @@ import * as kidChallenges from './screens/kid-challenges.js';
 import * as kidActivity from './screens/kid-activity.js';
 import * as kidPin from './screens/kid-pin.js';
 import * as kidHome from './screens/kid-home.js';
+import * as kidAvatar from './screens/kid-avatar.js';
 
 // [pattern, screen, who]  who: 'parent' needs a parent sign-in, 'kid' needs a kid sign-in, null = public
 const routes = [
@@ -42,6 +43,7 @@ const routes = [
   [/^\/challenges\/new$/, challengeForm, 'parent'],
   [/^\/k\/([^/]+)$/, kidPin, null],
   [/^\/kid$/, kidHome, 'kid'],
+  [/^\/kid\/avatar$/, kidAvatar, 'kid'],
   [/^\/kid\/goals$/, kidGoals, 'kid'],
   [/^\/kid\/rewards$/, kidRewards, 'kid'],
   [/^\/kid\/challenges$/, kidChallenges, 'kid'],

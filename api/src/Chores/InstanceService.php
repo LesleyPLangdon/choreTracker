@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Chores;
 
+use App\Avatar\Crew;
 use App\Clock;
 use App\Http\ApiException;
 use App\HouseholdTime;
@@ -28,6 +29,7 @@ final class InstanceService
         private InstanceCreator $creator,
         private DayRules $rules,
         private Currencies $currencies,
+        private Crew $crew,
     ) {}
 
     // ---- creating today's instances ---------------------------------------------------------------
@@ -249,7 +251,7 @@ final class InstanceService
                     "UPDATE chore_instances SET status = 'approved', reported_at = ?, is_late = ?, approved_by_parent_id = NULL,
                        approved_at = ?, send_back_note = NULL, updated_at = ? WHERE id = ?"
                 )->execute([$now, $late ? 1 : 0, $now, $now, $i['id']]);
-                $this->earn($i, $time, $now, null);
+                $this->onApproved($i, $time, null);
             } else {
                 $this->pdo->prepare(
                     "UPDATE chore_instances SET status = 'reported_done', reported_at = ?, is_late = ?, send_back_note = NULL, updated_at = ? WHERE id = ?"
@@ -364,7 +366,18 @@ final class InstanceService
         $this->pdo->prepare(
             "UPDATE chore_instances SET status = 'approved', approved_by_parent_id = ?, approved_at = ?, updated_at = ? WHERE id = ?"
         )->execute([$parentId, $now, $now, $i['id']]);
-        $this->earn($i, $time, $now, $parentId);
+        $this->onApproved($i, $time, $parentId);
+    }
+
+    /**
+     * Everything that happens the moment a chore becomes approved, by ANY route (a parent's approval, mark done,
+     * auto-approve, back-fill): the earning goes into PENDING, and the avatar game gets its game points and rank day.
+     * The avatar part is separate because a chore with no value can still give game points.
+     */
+    public function onApproved(array $i, HouseholdTime $time, ?int $parentId): void
+    {
+        $this->earn($i, $time, $parentId);
+        $this->crew->onApproved($i, $this->earningDay((int) $i['id'], $time), $parentId);
     }
 
     /**
@@ -373,12 +386,7 @@ final class InstanceService
      * Spending now, or stays locked, or forfeited — is decided by DayRules::reconcile().
      * The earning belongs to the household day it was reported done (back-filled chores: the day filled in).
      */
-    private function earn(array $i, HouseholdTime $time, string $now, ?int $parentId): void
-    {
-        $this->earnPublic($i, $time, $now, $parentId);
-    }
-
-    public function earnPublic(array $i, HouseholdTime $time, string $now, ?int $parentId): void
+    private function earn(array $i, HouseholdTime $time, ?int $parentId): void
     {
         $value = $i['value'] !== null ? (int) $i['value'] : 0;
         if ($value <= 0 || $i['currency'] === null) {

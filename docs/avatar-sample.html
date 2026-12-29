@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>First Mate avatar sample</title>
+<meta name="claude:search" content="A clickable sample of an avatar dress-up screen for a family chore app with a sailing theme. A kid picks a skin tone, face, hairstyle and hair color, then dresses the avatar in tops, bottoms, dresses, sneakers and a beanie, choosing the color of each piece, adds jewelry, glasses and something to hold, and buys items with game points. Stylish layered fashion-doll character on a sea-colored stage beside a wardrobe of clothing cards, like a dress-up game avatar editor.">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3ead8,#0d2a33);--ink:light-dark(#14303a,#eef3ef);--sea:#13606f;--deep:#0b3f4b;--sand:light-dark(#fffaf0,#163a45);--line:light-dark(#e2d6bd,#24505c);--coral:#ef6a4c;--muted:light-dark(#5d6f73,#9fb6b8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;font-weight:600;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--deep);color:#eef6f2;padding:14px 20px}
+header .in{max-width:1240px;margin:auto;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline;justify-content:space-between}
+header h1{font-size:clamp(24px,4vw,34px)}
+header p{margin:0;font-size:14px;opacity:.8}
+</style>
+<header><div class="in"><h1>Crew locker</h1><p>Art from ChatGPT, rounds 1–7 · sample points</p></div></header>
+
+<style>
+main{max-width:1240px;margin:auto;padding:20px 16px 8px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:20px;align-items:start}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}}
+.stage{background:linear-gradient(#8fd0d6 0%,#bfe6df 62%,#e9d7a8 62%,#e2c98e 100%);border-radius:22px;padding:16px;position:sticky;top:12px}
+@media(max-width:820px){.stage{position:static}}
+#cv{display:block;width:auto;height:min(60vh,620px);max-width:100%;margin:4px auto 0;aspect-ratio:2/3}
+.hud{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;color:#0b3f4b}
+.pill{background:#fffaf0;border-radius:999px;padding:6px 14px;font-weight:700;font-size:15px}
+.pill b{color:var(--coral)}
+.try{margin-top:10px;background:#0b3f4b;color:#fff;border-radius:16px;padding:12px 14px;display:none;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+.try.on{display:flex}
+.try p{margin:0;font-size:15px}
+.acts{display:flex;gap:8px}
+.btn{border:0;border-radius:12px;padding:10px 16px;min-height:44px;font-weight:700;background:var(--coral);color:#fff}
+.btn.ghost{background:transparent;color:inherit;box-shadow:inset 0 0 0 2px currentColor}
+.btn:disabled{background:#6d8a90;cursor:not-allowed}
+</style>
+<main>
+<section class="stage" aria-label="Your avatar">
+  <div class="hud"><span class="pill">Game points <b id="pts">140</b></span></div>
+  <canvas id="cv" width="512" height="768" role="img" aria-label="Avatar"></canvas>
+  <div class="try" id="try" role="status"></div>
+</section>
+
+<style>
+.panel{background:var(--sand);border:1px solid var(--line);border-radius:22px;padding:16px}
+.tabs{display:flex;gap:6px;margin-bottom:14px}
+.tabs button{flex:1;border:0;border-radius:12px;min-height:46px;font-family:Fredoka,sans-serif;font-size:19px;background:transparent;box-shadow:inset 0 0 0 2px var(--line)}
+.tabs button[aria-selected=true]{background:var(--sea);color:#fff;box-shadow:none}
+.panel h2{font-size:18px;margin:16px 0 8px}
+.panel h2:first-child{margin-top:0}
+.sw{display:flex;flex-wrap:wrap;gap:10px}
+.sw button{width:44px;height:44px;border-radius:50%;border:3px solid transparent;box-shadow:0 0 0 1px var(--line)}
+.sw button[aria-pressed=true]{border-color:var(--coral)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+.card{border:0;background:light-dark(#fff,#1d4955);border-radius:16px;padding:6px 6px 8px;box-shadow:inset 0 0 0 2px var(--line);text-align:center}
+.card[aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--coral)}
+.card canvas{width:100%;aspect-ratio:1;display:block;background:light-dark(#eaf5f1,#14404a);border-radius:12px}
+.nm{display:block;font-weight:700;font-size:14px;line-height:1.2;margin-top:6px}
+.st svg{width:11px;height:12px}
+.st{display:block;font-size:13px;color:var(--muted)}
+.st.buy{color:var(--coral);font-weight:700}
+.slots{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.slots button{border:0;border-radius:999px;padding:8px 14px;min-height:44px;font-weight:700;background:transparent;box-shadow:inset 0 0 0 2px var(--line)}
+.slots button[aria-pressed=true]{background:var(--ink);color:var(--bg);box-shadow:none}
+.rank{background:var(--sea);color:#fff;border-radius:16px;padding:16px}
+.rank h2{font-size:30px;margin:0}
+.rank p{margin:6px 0 0;font-size:16px}
+.bar{height:14px;border-radius:999px;background:#0b3f4b;margin-top:12px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:999px;background:#f2c14e}
+.ladder{list-style:none;margin:0;padding:0}
+.ladder li{display:flex;flex-wrap:wrap;gap:2px 12px;justify-content:space-between;padding:10px 2px;border-bottom:1px solid var(--line)}
+.ladder b{flex:1 1 120px}.ladder span{flex:1 1 180px;font-size:15px;color:var(--muted)}
+.ladder .now b{color:light-dark(#b8401f,#ff9a80)}
+.lock{display:inline-flex;gap:6px;align-items:center;margin:0 0 10px;font-size:15px;font-weight:700}
+.lock svg{flex:none}
+.hint{font-size:14px;color:var(--muted);margin:12px 0 0}
+</style>
+<section class="panel">
+  <div class="tabs" role="tablist">
+    <button role="tab" id="t-prof" aria-selected="false">Profile</button>
+    <button role="tab" id="t-me" aria-selected="true">Me</button>
+    <button role="tab" id="t-wear" aria-selected="false">Wear</button>
+  </div>
+  <div id="pane"></div>
+</section>
+</main>
+
+<style>
+.notes{max-width:1240px;margin:8px auto 40px;padding:0 16px}
+.notes .box{border-top:2px solid var(--line);padding-top:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px 28px}
+.notes h3{font-size:17px;margin-bottom:4px}
+.notes p{margin:0;font-size:15px;color:var(--muted)}
+</style>
+<section class="notes" aria-label="What this sample shows">
+  <div class="box">
+    <div><h3>Every piece recolors</h3><p>Hoodie, tee, skirt, dress, beanie and sneakers are gray images colored by the page. Sneakers have two color zones; drawstrings and soles stay white.</p></div>
+    <div><h3>Dresses replace outfits</h3><p>Picking the sundress hides the top and bottoms; picking a top or bottoms takes the dress off.</p></div>
+    <div><h3>Clothes fit every body</h3><p>Fitted pieces have their own version for bodies 2 and 3, and the right one switches in when you change bodies. Colors carry over.</p></div>
+    <div><h3>Jackets layer on top</h3><p>Jackets sit over any top or dress, and long hair falls over them.</p></div>
+    <div><h3>Hats work with every style</h3><p>Try the beanie with the afro, box braids and bun. The ponytail swaps to an under-hat version when a hat goes on.</p></div>
+    <div><h3>The pose follows the item</h3><p>Balls are held in two hands, the squishy sits on an open palm, and the bag hangs from a relaxed hand. Nobody has to pick a pose.</p></div>
+    <div><h3>Sleeves bend too</h3><p>Long sleeves swap to a bent version in the same color when the arms move, on all three bodies.</p></div>
+    <div><h3>Accessories fit everyone</h3><p>Earrings, necklaces, bracelets and glasses are one image each. Metal pieces come in gold, silver or rose gold. Bracelets hide while both hands hold a ball.</p></div>
+    <div><h3>Rank lives on the profile</h3><p>The profile shows rank and progress. Everywhere else, a lock says what opens an item and how many days are left. Items lock one at a time, so gifts can always be changed or taken off.</p></div>
+    <div><h3>Eye color is a choice</h3><p>Irises are their own gray image on each face, colored by the page like hair.</p></div>
+    <div><h3>Phone-sized</h3><p>Three bodies in 12 skin tones plus fantasy colors, three faces, 12 hairstyles, 22 clothing items and 15 accessories, all at phone size.</p></div>
+  </div>
+</section>
+
+<script>
+{
+const SKINS=[['fair-rosy','#f2c7c5'],['light','#f0c3a9'],['light-golden','#e4bf8f'],['light-olive','#ceae81'],['light-medium','#e1a278'],['medium','#c37c4e'],['medium-olive','#ab7f50'],['tan','#ad653d'],['brown-golden','#8d582d'],['brown','#87472a'],['deep','#6f3625'],['deep-espresso','#4b2e28']];
+const FANT=['#8fd18a','#9fb09a','#7fb3e8','#b9a3e3','#f29ac0','#7fd6c9'];
+const ALLT=SKINS.map((x,i)=>i);
+const BODIES=[['','Body 1',ALLT],['b-','Body 2',ALLT],['c-','Body 3',ALLT]];
+const HAIRC=['#1e1612','#4a2c1a','#7a4a28','#a86b3a','#e9bd66','#b8462a','#9a9aa4','#8a8fd8'];
+const EYES=['#4a2e1a','#7a5230','#8a7a3a','#3a7a4a','#4a78c0','#6a7a88'];
+const CLOTH=['#f5f5f2','#2b2d33','#3b5f8f','#9cc3e6','#5f8f6a','#f2c14e','#e8899b','#b9a3e3','#7a2e3a','#e46a3c','#dcc39a','#a5713f'];
+const STYLES=[['none','None',[]],['bun','High bun',['front','crown']],['long-straight','Long straight',['back','front','crown']],['box-braids','Box braids',['back','front','crown']],['afro','Natural curls',['back','front','crown']],['ponytail','High ponytail',['front','crown','hat']],['bob','Wavy bob',['back','front','crown']],['short-crop','Short crop',['front','crown']],['swoop','Swoop',['front','crown']],['long-wavy','Long wavy',['back','front','crown']],['mohawk','Mohawk',['front','crown']],['fade','Fade',['front','crown']]];
+const ITEMS=[
+ {id:'top-hoodie',slot:'top',name:'Hoodie',zones:['main'],det:true,crop:[140,148,226,226]},
+ {id:'top-tee',slot:'top',name:'Fitted tee',zones:['main'],crop:[160,160,190,190]},
+ {id:'top-longsleeve-striped',slot:'top',name:'Striped long-sleeve',zones:[],crop:[153,171,204,214]},
+ {id:'top-blouse-ruffle',slot:'top',name:'Ruffle blouse',zones:['main'],crop:[171,161,168,172]},
+ {id:'jacket-denim',slot:'jacket',name:'Denim jacket',zones:[],crop:[141,156,228,242]},
+ {id:'jacket-puffer',slot:'jacket',name:'Cropped puffer',zones:['main'],det:true,crop:[142,152,228,248]},
+ {id:'jacket-cardigan',slot:'jacket',name:'Cardigan',zones:['main'],crop:[136,153,238,252]},
+ {id:'bottoms-leggings',slot:'bottoms',name:'Leggings',zones:['main'],crop:[188,289,134,393]},
+ {id:'bottoms-cargo',slot:'bottoms',name:'Cargo pants',zones:['main'],det:true,crop:[179,293,152,393]},
+ {id:'bottoms-shorts-denim',slot:'bottoms',name:'Denim shorts',zones:[],crop:[184,295,143,170]},
+ {id:'shoes-boots',slot:'shoes',name:'Chunky boots',zones:['main'],det:true,crop:[186,639,135,104]},
+ {id:'shoes-slipons',slot:'shoes',name:'Slip-ons',zones:['main','accent'],crop:[187,679,136,63]},
+ {id:'hat-cap',slot:'hat',name:'Baseball cap',zones:['main','accent'],crop:[199,24,113,75]},
+ {id:'hat-bucket',slot:'hat',name:'Bucket hat',zones:['main'],crop:[180,24,150,75]},
+ {id:'top-fleece',slot:'top',name:'Lucky L fleece',zones:['main','accent'],crop:[146,168,220,220]},
+ {id:'bottoms-fleece',slot:'bottoms',name:'Fleece joggers',zones:['main'],det:true,crop:[179,296,155,384]},
+ {id:'shoes-slippers',slot:'shoes',name:'Cozy slippers',zones:['main'],det:true,crop:[187,684,136,55]},
+ {id:'bottoms-jeans',slot:'bottoms',name:'Wide-leg jeans',zones:[],crop:[110,296,290,404]},
+ {id:'bottoms-skirt-pleated',slot:'bottoms',name:'Pleated skirt',zones:['main'],crop:[150,286,214,230]},
+ {id:'dress-sundress',slot:'dress',name:'Sundress',zones:['main'],crop:[110,166,290,350]},
+ {id:'shoes-sneakers',slot:'shoes',name:'Chunky sneakers',zones:['main','accent'],det:true,crop:[176,640,160,110]},
+ {id:'hat-beanie',slot:'hat',name:'Beanie',zones:['main'],gift:5,crop:[196,20,124,124]},
+ {id:'earrings-studs',slot:'earrings',name:'Studs',zones:['main'],pal:'metal'},
+ {id:'earrings-hoops',slot:'earrings',name:'Hoops',zones:['main'],pal:'metal'},
+ {id:'earrings-stars',slot:'earrings',name:'Star drops',zones:['main'],pal:'metal'},
+ {id:'necklace-choker',slot:'necklace',name:'Choker',zones:['main'],pal:'metal'},
+ {id:'necklace-beads',slot:'necklace',name:'Beads',zones:['main']},
+ {id:'necklace-heart',slot:'necklace',name:'Heart pendant',zones:['main'],pal:'metal'},
+ {id:'bracelet-bangles',slot:'bracelet',name:'Bangles',zones:['main'],pal:'metal'},
+ {id:'bracelet-friendship',slot:'bracelet',name:'Friendship bracelet',zones:['main','accent']},
+ {id:'glasses-round',slot:'glasses',name:'Round glasses',zones:['main'],pal:'metal'},
+ {id:'glasses-sunglasses',slot:'glasses',name:'Sunglasses',zones:['main'],det:true},
+ // Held items name their hold: 'hang' (hand redrawn over the item), 'two-hand' or 'palm-up' (posed arms)
+ {id:'held-bag-mini',slot:'held',name:'Mini bag',zones:['main'],det:true,hold:'hang',crop:[315,416,92,106]},
+ {id:'two-hand-basketball',slot:'held',name:'Basketball',zones:[],hold:'two-hand',crop:[200,271,111,113]},
+ {id:'two-hand-soccer',slot:'held',name:'Soccer ball',zones:[],hold:'two-hand',crop:[200,271,111,113]},
+ {id:'two-hand-volleyball',slot:'held',name:'Volleyball',zones:[],hold:'two-hand',crop:[200,271,111,113]},
+ {id:'palm-up-squishy',slot:'held',name:'Squishy',zones:['main'],gift:3,det:true,hold:'palm-up',crop:[381,237,67,67]}
+];
+// Small accessories get a close-up on the avatar as their picture: [x, y, size]
+// Prices by tier. Anything not listed is free (starter set) or a gift.
+const TIERS={20:['bottoms-leggings','bottoms-shorts-denim','shoes-slipons','earrings-studs','bracelet-friendship'],
+ 40:['top-hoodie','top-longsleeve-striped','top-blouse-ruffle','jacket-cardigan','bottoms-cargo','bottoms-skirt-pleated','bottoms-fleece','hat-cap','hat-bucket','earrings-hoops','earrings-stars','necklace-choker','necklace-beads','necklace-heart','bracelet-bangles','glasses-sunglasses','two-hand-basketball','two-hand-soccer','two-hand-volleyball'],
+ 75:['top-fleece','jacket-denim','jacket-puffer','shoes-boots','shoes-slippers','held-bag-mini']};
+for(const [t,ids] of Object.entries(TIERS))for(const id of ids)ITEMS.find(i=>i.id===id).price=+t;
+const FANT_PRICE=120;
+const CLOSE={earrings:[202,80,108],necklace:[224,138,64],bracelet:[144,362,42],glasses:[202,58,108]};
+const METAL=['#ffd25e','#f4f6fa','#f7b8a4'],METALN=['Gold','Silver','Rose gold'];
+const pal=it=>it.pal==='metal'?METAL:CLOTH;
+// Which posed sleeve each long-sleeved piece uses. Pieces not listed have short or no sleeves.
+const SLEEVE={'top-hoodie':'hoodie','jacket-cardigan':'cardigan','top-fleece':'fleece','jacket-puffer':'puffer','jacket-denim':'denim','top-longsleeve-striped':'striped'};
+const TINTED=['hoodie','cardigan','fleece','puffer'];
+const sleeveFile=(p,st,v)=>`${p}-sleeve-${st}${v?'-'+v:''}`;
+const sleeveErase=(p,st,v)=>`${p}-sleeve-${['puffer','denim','striped'].includes(st)?st+'-':''}erase${v?'-'+v:''}`;
+// Posed arms and grips, already matched to every skin tone. Columns: arm for body 1, 2, 3, then grip for body 1, 2, 3.
+// Rows: SKINS in order, then gray for fantasy colors. x, y = where a cell sits on the avatar.
+const POSE={'two-hand':{x:160,y:265,w:190,h:108},'palm-up':{x:295,y:265,w:156,h:53}};
+const VER={'top-tee':['b','c'],'top-blouse-ruffle':['b','c'],'top-longsleeve-striped':['b','c'],'dress-sundress':['b','c'],'bottoms-leggings':['b','c'],'bottoms-cargo':['b','c'],'bottoms-shorts-denim':['b','c'],'bottoms-jeans':['b','c'],'bottoms-fleece':['b','c']};
+const SLOTS=[['top','Tops'],['jacket','Jackets'],['bottoms','Bottoms'],['dress','Dresses'],['shoes','Shoes'],['hat','Hats'],['held','Holding'],['earrings','Earrings'],['necklace','Necklaces'],['bracelet','Bracelets'],['glasses','Glasses']];
+const I=Object.fromEntries(ITEMS.map(i=>[i.id,i]));
+const files=[...['','b-','c-'].flatMap(b=>[...SKINS.map(s=>'body-'+b+s[0]),'body-'+b+'fantasy','body-'+b+'fantasy-mask']),'face-3','face-3-iris','brows-1','face-1','face-2','face-1-iris','face-2-iris',...SKINS.map(s=>'body-'+s[0])];
+STYLES.forEach(([id,,parts])=>parts.forEach(p=>files.push(`hair-${p}-${id}`)));
+ITEMS.forEach(i=>{files.push(i.id);if(i.det)files.push(i.id+'-details');if(i.zones.includes('accent'))files.push(i.id+'-accent');(VER[i.id]||[]).forEach(v=>{files.push(i.id+'-'+v);if(i.det)files.push(i.id+'-'+v+'-details');});});
+for(const p of Object.keys(POSE)){
+  files.push(p+'-skin');
+  for(const v of ['','b','c']){files.push(p+'-erase'+(v?'-'+v:''));for(const st of new Set(Object.values(SLEEVE)))files.push(sleeveFile(p,st,v),sleeveErase(p,st,v));}
+}
+const IMG={};
+
+let S={v:3,days:3,built:true,seen:['avatar'],body:0,skin:5,fant:null,face:'face-1',eye:0,style:'bun',hc:1,tab:'prof',slot:'top',pts:140,
+ owned:[],fantOwned:false,
+ wear:{top:'top-tee',jacket:null,bottoms:'bottoms-jeans',dress:null,shoes:'shoes-sneakers',hat:null,held:null,earrings:null,necklace:null,bracelet:null,glasses:null},
+ col:{'top-hoodie':{main:7},'top-tee':{main:6},'bottoms-skirt-pleated':{main:1},'dress-sundress':{main:5},'shoes-sneakers':{main:0,accent:7},'hat-beanie':{main:7},'top-blouse-ruffle':{main:0},'jacket-puffer':{main:7},'jacket-cardigan':{main:6},'bottoms-leggings':{main:1},'bottoms-cargo':{main:4},'shoes-boots':{main:1},'shoes-slipons':{main:0,accent:9},'hat-cap':{main:0,accent:7},'hat-bucket':{main:5},'top-fleece':{main:7,accent:0},'bottoms-fleece':{main:7},'shoes-slippers':{main:6},
+  'earrings-studs':{main:0},'earrings-hoops':{main:0},'earrings-stars':{main:0},'necklace-choker':{main:1},'necklace-beads':{main:3},'necklace-heart':{main:0},'bracelet-bangles':{main:0},'bracelet-friendship':{main:6,accent:0},'glasses-round':{main:0},'glasses-sunglasses':{main:1},'held-bag-mini':{main:6},'palm-up-squishy':{main:3}},
+ preview:null};
+
+// Rank and gifts count days with at least one approved chore (S.days).
+const RANKS=[['Deckhand',0,'Where everyone starts'],['Able Sailor',7,'Accessories and fantasy skin'],['Bosun',21,'New pieces to come'],['Navigator',45,'New pieces to come'],['Quartermaster',75,'New pieces to come'],['First Mate',120,'Top rank, then a star every 30 days']];
+const FANT_RANK=1;
+const rankNow=()=>RANKS.findLastIndex(x=>S.days>=x[1]);
+const plural=n=>`${n} more day${n===1?'':'s'}`;
+const lockText=i=>`Unlocks at ${RANKS[i][0]}, ${plural(RANKS[i][1]-S.days)}`;
+// Items lock one by one, never whole categories, so a gift can always be worn, recolored or taken off.
+const RANK_SLOTS=['held','earrings','necklace','bracelet'],RANK_ITEMS=['glasses-sunglasses'];
+const itemRank=it=>it.gift?0:RANK_SLOTS.includes(it.slot)||RANK_ITEMS.includes(it.id)?1:0;
+const locked=it=>it.gift?S.days<it.gift:rankNow()<itemRank(it);
+const itemLock=it=>it.gift?`Gift in ${plural(it.gift-S.days)}`:lockText(itemRank(it));
+const canWear=it=>!locked(it)&&(!it.price||S.owned.includes(it.id));
+// News shown on the stage, once each
+const NEWS=[{k:'avatar',day:1},{k:'squishy',day:3,item:'palm-up-squishy',text:'New gift: <b>a squishy</b>.'},{k:'beanie',day:5,item:'hat-beanie',text:'New gift: <b>a beanie</b>.'},{k:'sailor',day:7,text:'You made <b>Able Sailor</b>! Accessories and fantasy skin are open.'}];
+const news=()=>NEWS.find(n=>n.k!=='avatar'&&n.day<=S.days&&!S.seen.includes(n.k));
+function goToDay(d){S.days=d;S.preview=null;S.built=d>1;S.seen=NEWS.filter(n=>n.day<d).map(n=>n.k);tidy();}
+function tidy(){for(const k in S.wear)if(S.wear[k]&&locked(I[S.wear[k]]))S.wear[k]=null;if(S.fant!=null&&(rankNow()<FANT_RANK||!S.fantOwned))S.fant=null;}
+function smiley(ctx){
+  ctx.clearRect(0,0,512,768);ctx.lineWidth=9;ctx.lineCap='round';ctx.strokeStyle='#0b3f4b';
+  ctx.fillStyle='#f2c14e';ctx.beginPath();ctx.arc(256,370,150,0,7);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#0b3f4b';for(const x of [204,308]){ctx.beginPath();ctx.ellipse(x,335,13,20,0,0,7);ctx.fill();}
+  ctx.beginPath();ctx.arc(256,375,76,.35,Math.PI-.35);ctx.stroke();
+}
+const LOCK='<svg width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M4 8V5a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/><rect x="1" y="8" width="14" height="9" rx="2" fill="currentColor"/></svg>';
+
+const $=id=>document.getElementById(id);
+const layer=()=>{const c=document.createElement('canvas');c.width=512;c.height=768;return c;};
+const off=layer(),bodyC=layer(),pieceC=layer(),handC=layer();
+const clear=cv=>{const c=cv.getContext('2d');c.globalCompositeOperation='source-over';c.clearRect(0,0,512,768);return c;};
+// Color a gray image. put draws it; shape (if given) limits where the color lands.
+function tintBy(put,color,shape=put){
+  const c=clear(off);put(c);
+  c.globalCompositeOperation='multiply';c.fillStyle=color;c.fillRect(0,0,512,768);
+  c.globalCompositeOperation='destination-in';shape(c);
+  c.globalCompositeOperation='source-over';return off;
+}
+const tint=(img,color)=>tintBy(c=>c.drawImage(img,0,0),color);
+function cut(cv,mask,mode='destination-out'){const c=cv.getContext('2d');c.globalCompositeOperation=mode;c.drawImage(mask,0,0);c.globalCompositeOperation='source-over';}
+function worn(){
+  const w={...S.wear};
+  if(S.preview){const it=I[S.preview];w[it.slot]=it.id;if(it.slot==='dress'){w.top=null;w.bottoms=null;}if(it.slot==='top'||it.slot==='bottoms')w.dress=null;}
+  if(w.dress){w.top=null;w.bottoms=null;}
+  return w;
+}
+function drawItem(ctx,id,v){
+  const it=I[id],c=S.col[id]||{},P=pal(it),k=v&&(VER[id]||[]).includes(v)?id+'-'+v:id;
+  ctx.drawImage(it.zones.includes('main')?tint(IMG[k],P[c.main??0]):IMG[k],0,0);
+  if(it.zones.includes('accent'))ctx.drawImage(tint(IMG[id+'-accent'],P[c.accent??0]),0,0);
+  if(it.det)ctx.drawImage(IMG[k+'-details'],0,0);
+}
+function drawAvatar(ctx,o={}){
+  const s={...S,...o},w=o.bare?(o.only||{}):worn(),hc=HAIRC[s.hc],parts=STYLES.find(x=>x[0]===s.style)[2];
+  ctx.clearRect(0,0,512,768);
+  const hair=p=>{if(parts.includes(p))ctx.drawImage(tint(IMG[`hair-${p}-${s.style}`],hc),0,0);};
+  hair('back');
+  const bi=s.body??0,bd=BODIES[bi],sk=bd[2].includes(s.skin)?s.skin:bd[2][0],v=bd[0].replace('-',''),sfx=v?'-'+v:'';
+  const held=w.held?I[w.held]:null,pose=held&&POSE[held.hold]?held.hold:null;
+  // Body (arms removed when posed)
+  const bc=clear(bodyC);
+  if(s.fant!=null){const g=IMG['body-'+bd[0]+'fantasy'],m=IMG['body-'+bd[0]+'fantasy-mask'];bc.drawImage(g,0,0);bc.drawImage(tintBy(c=>c.drawImage(g,0,0),FANT[s.fant],c=>c.drawImage(m,0,0)),0,0);}
+  else bc.drawImage(IMG['body-'+bd[0]+SKINS[sk][0]],0,0);
+  if(pose)cut(bodyC,IMG[pose+'-erase'+sfx]);
+  ctx.drawImage(bodyC,0,0);
+  // Clothes (hanging sleeves removed when posed)
+  for(const sl of ['bottoms','shoes','top','dress','jacket'])if(w[sl]){
+    const st=pose&&SLEEVE[w[sl]];
+    if(!st){drawItem(ctx,w[sl],v);continue;}
+    drawItem(clear(pieceC),w[sl],v);cut(pieceC,IMG[sleeveErase(pose,st,v)]);ctx.drawImage(pieceC,0,0);
+  }
+  if(w.necklace)drawItem(ctx,w.necklace);
+  if(w.bracelet&&pose!=='two-hand')drawItem(ctx,w.bracelet);
+  // Posed arms, then the sleeve of the outermost long-sleeved piece
+  const skin=col=>{
+    const p=POSE[pose],put=c=>c.drawImage(IMG[pose+'-skin'],col*p.w,(s.fant!=null?SKINS.length:sk)*p.h,p.w,p.h,p.x,p.y,p.w,p.h);
+    if(s.fant!=null)ctx.drawImage(tintBy(put,FANT[s.fant]),0,0);else put(ctx);
+  };
+  if(pose){
+    skin(bi);
+    const out=[w.jacket,w.top].find(id=>id&&SLEEVE[id]);
+    if(out){const st=SLEEVE[out],im=IMG[sleeveFile(pose,st,v)];ctx.drawImage(TINTED.includes(st)?tint(im,CLOTH[(S.col[out]||{}).main??0]):im,0,0);}
+  }
+  ctx.drawImage(IMG[s.face],0,0);
+  ctx.drawImage(tint(IMG[s.face+'-iris'],EYES[s.eye??0]),0,0);
+  ctx.drawImage(tint(IMG['brows-1'],hc),0,0);
+  if(w.earrings)drawItem(ctx,w.earrings);
+  if(w.glasses)drawItem(ctx,w.glasses);
+  hair('front');
+  if(!w.hat)hair('crown');else hair('hat');
+  if(w.hat)drawItem(ctx,w.hat);
+  if(held){
+    drawItem(ctx,held.id);
+    if(pose)skin(bi+3);
+    else{ // hanging hold: the hand again, only where the item covers it
+      clear(handC).drawImage(bodyC,320,385,65,80,320,385,65,80);
+      drawItem(clear(pieceC),held.id);cut(handC,pieceC,'destination-in');ctx.drawImage(handC,0,0);
+    }
+  }
+}
+const big=document.createElement('canvas');big.width=512;big.height=768;
+function thumbAvatar(cv,o,crop){
+  drawAvatar(big.getContext('2d'),o);
+  const [x,y,s]=crop;cv.getContext('2d').drawImage(big,x,y,s,s,0,0,cv.width,cv.height);
+}
+function thumbItem(cv,id){
+  const z=CLOSE[I[id].slot];if(z){thumbAvatar(cv,{style:'none',bare:true,only:{[I[id].slot]:id}},z);return;}
+  const b=big.getContext('2d');b.clearRect(0,0,512,768);drawItem(b,id);
+  const [x,y,w,h]=I[id].crop,s=Math.max(w,h);
+  cv.getContext('2d').drawImage(big,x-(s-w)/2,y-(s-h)/2,s,s,0,0,cv.width,cv.height);
+}
+
+function stage(){
+  const cx=$('cv').getContext('2d'),t=$('try');
+  $('pts').textContent=S.pts;
+  if(!S.built){
+    smiley(cx);t.className='try on';
+    t.innerHTML=S.days<1?'<p>Your first approved chore unlocks your avatar.</p>':'<p><b>Your avatar is ready to build!</b></p><div class="acts"><button class="btn" id="build">Build my avatar</button></div>';
+    return;
+  }
+  drawAvatar(cx);
+  const nw=news();
+  if(nw&&!S.preview&&S.fant==null){t.className='try on';t.innerHTML=`<p>${nw.text}</p><div class="acts">${nw.item?'<button class="btn" id="gift">Put it on</button><button class="btn ghost" id="seen">Later</button>':'<button class="btn" id="look">Take a look</button>'}</div>`;return;}
+  if(!S.preview&&S.fant!=null&&!S.fantOwned){
+    const lk=rankNow()<FANT_RANK,need=FANT_PRICE-S.pts;
+    t.className='try on';t.innerHTML=`<p>Trying on <b>fantasy skin</b>. ${lk?lockText(FANT_RANK)+'.':need>0?need+' more points needed.':'One price opens every color.'}</p><div class="acts">${lk||need>0?'':`<button class="btn" id="fantbuy">Buy for ${FANT_PRICE}</button>`}<button class="btn ghost" id="fantoff">Take off</button></div>`;return;
+  }
+  if(!S.preview){t.className='try';t.innerHTML='';return;}
+  const it=I[S.preview],short=it.price-S.pts;
+  if(locked(it)){t.className='try on';t.innerHTML=`<p>Trying on <b>${it.name}</b>. ${itemLock(it)}.</p><div class="acts"><button class="btn ghost" id="cancel">Take off</button></div>`;return;}
+  t.className='try on';
+  t.innerHTML=`<p>Trying on <b>${it.name}</b>${short>0?`. ${short} more points needed.`:'.'}</p><div class="acts">${short>0?`<button class="btn" disabled>Need ${short}</button>`:`<button class="btn" id="buy">Buy for ${it.price}</button>`}<button class="btn ghost" id="cancel">Take off</button></div>`;
+}
+function pane(){
+  $('t-me').setAttribute('aria-selected',S.tab==='me');
+  $('t-wear').setAttribute('aria-selected',S.tab==='wear');
+  $('t-prof').setAttribute('aria-selected',S.tab==='prof');
+  if(S.tab==='prof'){
+    const i=rankNow(),[n,from]=RANKS[i],next=RANKS[i+1];
+    $('pane').innerHTML=`<div class="rank"><h2>${n}</h2>${next?`<div class="bar"><i style="width:${Math.round((S.days-from)/(next[1]-from)*100)}%"></i></div><p>${plural(next[1]-S.days)} to ${next[0]}</p>`:'<p>Top rank</p>'}</div>
+    <h2>First week</h2><ul class="ladder">${[[1,'Build your avatar'],[3,'Squishy, free'],[5,'Beanie, free'],[7,'Able Sailor: accessories open']].map(([d,u])=>`<li><b>${u}</b><span>${S.days>=d?'Unlocked':d===1?'After the first approved chore':plural(d-S.days)}</span></li>`).join('')}</ul>
+    <h2>Ranks</h2><ul class="ladder">${RANKS.map(([a,d,u],k)=>`<li${k===i?' class="now"':''}><b>${a}</b><span>${d?d+' days. ':''}${u}</span></li>`).join('')}</ul>
+    <p class="hint">A day counts when at least one chore is approved. Rank never goes down.</p>
+    <h2>Sample only: jump to a day</h2><div class="slots">${[0,1,3,5,7].map(d=>`<button data-day="${d}" aria-pressed="${S.days===d}">${d?'Day '+d:'Start'}</button>`).join('')}</div>`;
+    return;
+  }
+  if(!S.built){$('pane').innerHTML=`<p class="lock">${LOCK}${S.days<1?'Opens after the first approved chore':'Tap Build my avatar to begin'}</p>`;return;}
+  if(S.tab==='me'){
+    const bd=BODIES[S.body??0];
+    $('pane').innerHTML=`<h2>Body</h2><div class="grid">${BODIES.map(([k,n],i)=>`<button class="card" data-body="${i}" aria-pressed="${(S.body??0)===i}"><canvas width="160" height="160" data-tb="${i}"></canvas><span class="nm">${n}</span></button>`).join('')}</div>
+    <h2>Skin tone</h2><div class="sw">${SKINS.filter((x,i)=>bd[2].includes(i)).map(([n,c])=>{const i=SKINS.findIndex(z=>z[0]===n);return `<button data-skin="${i}" style="background:${c}" aria-label="Skin tone ${i+1}" aria-pressed="${S.fant==null&&S.skin===i}"></button>`;}).join('')}</div>
+    <h2>Fantasy skin</h2>${rankNow()<FANT_RANK?`<p class="lock">${LOCK}${lockText(FANT_RANK)}</p>`:''}<div class="sw">${FANT.map((c,i)=>`<button data-fant="${i}" style="background:${c}" aria-label="Fantasy color ${i+1}" aria-pressed="${S.fant===i}"></button>`).join('')}</div><p class="hint">${rankNow()<FANT_RANK?'Tap a color to try it on.':S.fantOwned?'Every color is yours. Switching back is always free.':`${FANT_PRICE} points opens every color.`}</p>
+    <h2>Face</h2><div class="grid">${['face-1','face-2','face-3'].map((f,i)=>`<button class="card" data-face="${f}" aria-pressed="${S.face===f}"><canvas width="160" height="160" data-tf="${f}"></canvas><span class="nm">Face ${i+1}</span></button>`).join('')}</div>
+    <h2>Eye color</h2><div class="sw">${EYES.map((c,i)=>`<button data-eye="${i}" style="background:${c}" aria-label="Eye color ${i+1}" aria-pressed="${(S.eye??0)===i}"></button>`).join('')}</div>
+    <h2>Hairstyle</h2><div class="grid">${STYLES.map(([id,n])=>`<button class="card" data-style="${id}" aria-pressed="${S.style===id}"><canvas width="160" height="160" data-ts="${id}"></canvas><span class="nm">${n}</span><span class="st">Free</span></button>`).join('')}</div>
+    <h2>Hair color</h2><div class="sw">${HAIRC.map((c,i)=>`<button data-hc="${i}" style="background:${c}" aria-label="Hair color ${i+1}" aria-pressed="${S.hc===i}"></button>`).join('')}</div>`;
+    document.querySelectorAll('[data-tb]').forEach(cv=>thumbAvatar(cv,{body:+cv.dataset.tb,bare:true},[96,96,320]));
+    document.querySelectorAll('[data-tf]').forEach(cv=>thumbAvatar(cv,{face:cv.dataset.tf,bare:true},[196,80,120]));
+    document.querySelectorAll('[data-ts]').forEach(cv=>thumbAvatar(cv,{style:cv.dataset.ts,bare:true},[150,20,212]));
+    return;
+  }
+  const w=worn(),items=ITEMS.filter(i=>i.slot===S.slot),cur=w[S.slot]||(S.preview&&I[S.preview].slot===S.slot?S.preview:null);
+  const selected=S.preview&&I[S.preview].slot===S.slot?S.preview:w[S.slot];
+  const sel=selected?I[selected]:null;
+  const takeOff=!['top','bottoms','shoes'].includes(S.slot)?`<button class="card" data-off="${S.slot}" aria-pressed="${!w[S.slot]}"><canvas width="160" height="160"></canvas><span class="nm">None</span><span class="st">Take off</span></button>`:'';
+  $('pane').innerHTML=`<div class="slots">${SLOTS.map(([id,n])=>`<button data-slot="${id}" aria-pressed="${S.slot===id}">${n}</button>`).join('')}</div>
+  <div class="grid">${takeOff}${items.map(it=>{const lk=locked(it),own=canWear(it),on=w[it.slot]===it.id||S.preview===it.id;
+    return `<button class="card" data-item="${it.id}" aria-pressed="${on}"><canvas width="160" height="160" data-ti="${it.id}"></canvas><span class="nm">${it.name}</span>${lk?`<span class="st">${LOCK} ${it.gift?itemLock(it):RANKS[itemRank(it)][0]}</span>`:own?`<span class="st">${on?'Wearing':'Owned'}</span>`:`<span class="st buy">${it.price} pts</span>`}</button>`;}).join('')}</div>
+  ${sel&&sel.zones.length?sel.zones.map(z=>`<h2>${sel.pal==='metal'?'Metal':z==='main'?'Color':sel.id==='top-fleece'?'Lettering color':'Accent color'}</h2><div class="sw">${pal(sel).map((c,i)=>`<button data-col="${sel.id}|${z}|${i}" style="background:${c}" aria-label="${sel.pal==='metal'?METALN[i]:`${z} color ${i+1}`}" aria-pressed="${(S.col[sel.id]||{})[z]===i}"></button>`).join('')}</div>`).join(''):sel?'<p class="hint">This one keeps its own colors.</p>':''}
+  <p class="hint">Tap an item to wear it, then pick its color. You can try on anything before you own it.</p>`;
+  document.querySelectorAll('[data-ti]').forEach(cv=>thumbItem(cv,cv.dataset.ti));
+}
+function render(){stage();pane();window.claude?.hot?.snapshot?.(()=>S);}
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(b.id==='t-me')S.tab='me';
+  else if(b.id==='t-prof')S.tab='prof';
+  else if(d.day)goToDay(+d.day);
+  else if(b.id==='build'){S.built=true;S.seen.push('avatar');S.tab='me';}
+  else if(b.id==='gift'){const n=news();S.seen.push(n.k);S.wear[I[n.item].slot]=n.item;S.tab='wear';S.slot=I[n.item].slot;}
+  else if(b.id==='seen')S.seen.push(news().k);
+  else if(b.id==='look'){S.seen.push(news().k);S.tab='wear';S.slot='held';}
+  else if(b.id==='fantbuy'){S.pts-=FANT_PRICE;S.fantOwned=true;}
+  else if(b.id==='fantoff')S.fant=null;
+  else if(b.id==='t-wear')S.tab='wear';
+  else if(d.body){S.body=+d.body;const bd=BODIES[S.body];if(!bd[2].includes(S.skin))S.skin=bd[2][0];}
+  else if(d.skin){S.skin=+d.skin;S.fant=null;}
+  else if(d.fant)S.fant=+d.fant;
+  else if(d.face)S.face=d.face;
+  else if(d.eye)S.eye=+d.eye;
+  else if(d.style)S.style=d.style;
+  else if(d.hc)S.hc=+d.hc;
+  else if(d.slot)S.slot=d.slot;
+  else if(d.off){S.wear[d.off]=null;S.preview=null;}
+  else if(d.item){const it=I[d.item];
+    if(canWear(it)){S.preview=null;S.wear[it.slot]=it.id;if(it.slot==='dress'){S.wear.top=null;S.wear.bottoms=null;}if(it.slot==='top'||it.slot==='bottoms'){S.wear.dress=null;if(!S.wear.top)S.wear.top='top-tee';if(!S.wear.bottoms)S.wear.bottoms='bottoms-jeans';}}
+    else S.preview=S.preview===it.id?null:it.id;}
+  else if(d.col){const [id,z,i]=d.col.split('|');S.col[id]={...(S.col[id]||{}),[z]:+i};}
+  else if(b.id==='buy'){const it=I[S.preview];if(it&&S.pts>=it.price){S.pts-=it.price;S.owned.push(it.id);S.preview=null;S.wear[it.slot]=it.id;if(it.slot==='dress'){S.wear.top=null;S.wear.bottoms=null;}}}
+  else if(b.id==='cancel')S.preview=null;
+  else return;
+  render();
+});
+
+const load=n=>new Promise(r=>{const i=new Image();i.onload=()=>{IMG[n]=i;r();};i.onerror=r;i.src='../web/avatar/img/'+n+'.webp';});
+const start=d=>{if(d&&d.v===3)S={...S,...d,col:{...S.col,...d.col},wear:{...S.wear,...d.wear}};tidy();Promise.all(files.map(load)).then(render);};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
