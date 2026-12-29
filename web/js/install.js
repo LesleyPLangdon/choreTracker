@@ -47,7 +47,7 @@ function paint(box) {
 
 /** A spot on a screen for the Install button. It stays empty where there's nothing to offer. */
 export function installBox() {
-  const box = h('div', { class: 'center' });
+  const box = h('div', { class: 'center', style: 'margin-top:14px' });
   boxes.forEach((old) => { if (!old.isConnected) boxes.delete(old); });
   boxes.add(box);
   paint(box);
