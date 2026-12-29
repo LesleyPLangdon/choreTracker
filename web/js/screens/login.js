@@ -19,5 +19,6 @@ export function render(root) {
     h('h1', {}, 'Chore Tracker'),
     h('p', { class: 'muted' }, 'Parent sign in'),
     h('div', { class: 'card' }, form),
+    h('p', { class: 'center' }, h('a', { href: '#/forgot' }, 'Forgot your password?')),
     h('p', { class: 'center muted' }, 'New here? ', h('a', { href: '#/register' }, 'Create your family account')));
 }

@@ -110,4 +110,8 @@ gifts, purchases and the avatar (only buying higher-rank items locks again); a p
 Tests run on MariaDB + PHP 8.3 in the cloud (not MySQL 5.7/PHP 8.4). Screens clicked through at phone width in Chromium (not on a real phone).
 **Second value on a chore** (asked for by Lesley, not yet in `docs/decisions.md`; she adds it in the claude.ai project): a chore can give two
 values in different currencies, added with a "+ Add a second value" link under Value. Migration `011` (deploy, then `migrate.php`; no reset).
+**Road to outside testers** (agreed with Lesley, not yet in `docs/decisions.md`): 1) passwords (built: change in Settings, and emailed
+reset links; migration `012`, needs `mail_from` in `config.php`); 2) Android install with the kid's icon opening to their PIN screen (both her
+daughter's devices are Android); 3) look/theme; 4) easy first setup; 5) privacy and safety (separate site, invite-only sign-up, rate limits,
+privacy policy/terms, account deletion, backups); 6) landing page. Friends test first, a wider group soon after; a subdomain for now.
 Next: Phase 5 (Polish) — home-screen install (PWA) and the visual theme. Later avatar parts: saved fits, earn plan, makeup, games.

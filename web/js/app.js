@@ -5,6 +5,8 @@ import { h, mount, formatSqlMoment } from './ui.js';
 import * as login from './screens/login.js';
 import * as register from './screens/register.js';
 import * as join from './screens/join.js';
+import * as forgot from './screens/forgot.js';
+import * as resetPassword from './screens/reset-password.js';
 import * as home from './screens/home.js';
 import * as kids from './screens/kids.js';
 import * as settings from './screens/settings.js';
@@ -28,6 +30,8 @@ import * as kidAvatar from './screens/kid-avatar.js';
 const routes = [
   [/^\/login$/, login, null],
   [/^\/register$/, register, null],
+  [/^\/forgot$/, forgot, null],
+  [/^\/reset\/([^/]+)$/, resetPassword, null],
   [/^\/join\/([^/]+)$/, join, null],
   [/^\/home$/, home, 'parent'],
   [/^\/kids$/, kids, 'parent'],

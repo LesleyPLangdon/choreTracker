@@ -286,3 +286,10 @@ The catalog (`api/data/avatar-catalog.json`) is not in the database: items, pric
 (money and Robux, say). It needs a first value. Both are earned at the same approval as separate ledger entries, so lock,
 forfeit, undo and each currency's Savings/Giving split apply to each as usual. Game points stay one number; a points
 value in either place is the default.
+
+## Passwords (migration `012`)
+
+`password_resets` (`parent_id`, `token_hash`, `created_at`, `expires_at`, `used_at`) holds "Forgot password" links: only
+a hash of the token, good once, for one hour, at most 3 an hour per account. The reply never says whether an email has an
+account. Setting a password (by link, or "Change my password" in Settings) signs that parent out on every other device
+and cancels unused links. Emails need `mail_from` and `app_url` in `config.php`.

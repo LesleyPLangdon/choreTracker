@@ -89,6 +89,20 @@ export async function render(root) {
     redraw();
   });
 
+  async function changePassword() {
+    const field = (name, label, autocomplete) => ({ name, label, autocomplete, type: 'password' });
+    const saved = await formDialog({
+      title: 'Change my password', intro: 'Your other phones and computers will be signed out.', submitLabel: 'Change',
+      fields: [field('current', 'Current password', 'current-password'), field('next', 'New password (at least 10 characters)', 'new-password'),
+        field('again', 'New password again', 'new-password')],
+      onSubmit: (v) => {
+        if (v.next !== v.again) throw new Error("The two new passwords don't match.");
+        return api('POST', '/account/password', { current_password: v.current, new_password: v.next }, { as: 'parent' });
+      },
+    });
+    if (saved) toast('Password changed');
+  }
+
   mount(root, ...parentShell('/settings',
     h('h1', {}, 'Settings'),
     h('div', { class: 'card' }, h('h2', {}, 'Household'), form),
@@ -103,6 +117,7 @@ export async function render(root) {
       h('h2', {}, 'Parents'),
       house.parents.map((p) => h('div', { class: 'row', style: 'margin-bottom:6px' },
         h('div', { class: 'grow' }, h('strong', {}, p.display_name), h('div', { class: 'muted' }, p.email)))),
+      h('button', { class: 'secondary small', style: 'margin:4px 0 8px', onclick: changePassword }, 'Change my password'),
       pending,
       h('details', {}, h('summary', {}, 'Invite another parent'), inviteForm, inviteResult))));
 }

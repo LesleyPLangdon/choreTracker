@@ -114,6 +114,15 @@ The app settles each ended day automatically the next time anyone opens it, so n
 php /home/YOURUSER/choretracker-test/scripts/settle.php
 ```
 
+## Password emails ("Forgot your password?")
+1. cPanel → **Email Accounts** → **Create**: an address on the same domain as the site, such as `hello@yourdomain.com`.
+2. In `config.php`, add this line inside the list, and check that `app_url` is the site's real address:
+   ```
+   'mail_from' => 'hello@yourdomain.com',
+   ```
+3. On the sign-in screen, choose **Forgot your password?** and try it with your own email. If nothing arrives, check spam,
+   then cPanel → **Email Deliverability** and repair any SPF or DKIM warnings for the domain.
+
 ## 8. Update the test site after Claude pushes
 1. cPanel → **Git™ Version Control** → **Manage** → **Update from Remote**.
 2. Click **Deploy HEAD Commit**.
