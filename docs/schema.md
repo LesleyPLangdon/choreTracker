@@ -279,3 +279,10 @@ The catalog (`api/data/avatar-catalog.json`) is not in the database: items, pric
 - Free items are owned by rule, gifts by milestone, the rest by purchase. Buying, refunding and saving lock the kid first;
   the price always comes from the catalog.
 - Availability is one check: `Money\Plans::allowsAvatar` (yes on every plan for now).
+
+## Second value on a chore (migration `011`)
+
+`chores` and `chore_instances` have nullable `value2` + `currency2`: an optional second amount in a **different** currency
+(money and Robux, say). It needs a first value. Both are earned at the same approval as separate ledger entries, so lock,
+forfeit, undo and each currency's Savings/Giving split apply to each as usual. Game points stay one number; a points
+value in either place is the default.

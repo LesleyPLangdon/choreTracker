@@ -43,10 +43,10 @@ final class ChoreService
             $ids = [];
             foreach ($kidIds as $kidId) {
                 $this->pdo->prepare(
-                    'INSERT INTO chores (household_id, kid_id, group_id, title, value, currency, game_points, is_required, required_from,
+                    'INSERT INTO chores (household_id, kid_id, group_id, title, value, currency, value2, currency2, game_points, is_required, required_from,
                        schedule_type, days_of_week, due_date, overdue_behavior, auto_approve, active, created_at, updated_at)
-                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)'
-                )->execute([$householdId, $kidId, $groupId, $data['title'], $data['value'], $data['currency'], $data['game_points'],
+                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)'
+                )->execute([$householdId, $kidId, $groupId, $data['title'], $data['value'], $data['currency'], $data['value2'], $data['currency2'], $data['game_points'],
                     $data['is_required'], $requiredFrom, $data['schedule_type'], $data['days_of_week'], $data['due_date'],
                     $data['overdue_behavior'], $data['auto_approve'], $now, $now]);
                 $choreId = (int) $this->pdo->lastInsertId();
@@ -137,6 +137,8 @@ final class ChoreService
                     'title' => $c['title'],
                     'value' => $c['value'] !== null ? (int) $c['value'] : null,
                     'currency' => $c['currency'],
+                    'value2' => $c['value2'] !== null ? (int) $c['value2'] : null,
+                    'currency2' => $c['currency2'],
                     'game_points' => $c['game_points'] !== null ? (int) $c['game_points'] : null,
                     'schedule_type' => $c['schedule_type'],
                     'days' => self::maskToDays((int) $c['days_of_week']),
@@ -257,9 +259,9 @@ final class ChoreService
         $gamePoints = $data['game_points_given'] ? $data['game_points']
             : ($chore['game_points'] !== null ? (int) $chore['game_points'] : null);
         $this->pdo->prepare(
-            'UPDATE chores SET title = ?, value = ?, currency = ?, game_points = ?, days_of_week = ?, due_date = ?, overdue_behavior = ?,
+            'UPDATE chores SET title = ?, value = ?, currency = ?, value2 = ?, currency2 = ?, game_points = ?, days_of_week = ?, due_date = ?, overdue_behavior = ?,
                auto_approve = ?, is_required = ?, required_from = ?, updated_at = ? WHERE id = ?'
-        )->execute([$data['title'], $data['value'], $data['currency'], $gamePoints, $data['days_of_week'], $data['due_date'],
+        )->execute([$data['title'], $data['value'], $data['currency'], $data['value2'], $data['currency2'], $gamePoints, $data['days_of_week'], $data['due_date'],
             $data['overdue_behavior'], $data['auto_approve'], $data['is_required'], $requiredFrom, $now, $choreId]);
 
         // Slots: update the ones that were kept, add new ones, deactivate the ones that were dropped.
@@ -294,9 +296,10 @@ final class ChoreService
             }
         }
         $this->pdo->prepare(
-            "UPDATE chore_instances SET value = ?, currency = ?, game_points = ?, updated_at = ?
+            "UPDATE chore_instances SET value = ?, currency = ?, value2 = ?, currency2 = ?, game_points = ?, updated_at = ?
              WHERE chore_id = ? AND status IN ('assigned', 'sent_back') AND (local_date = ? OR ? = 1)"
-        )->execute([$data['value'], $data['currency'], $gamePoints ?? ($data['currency'] === 'points' ? $data['value'] : null), $now, $choreId, $today, $oneOff ? 1 : 0]);
+        )->execute([$data['value'], $data['currency'], $data['value2'], $data['currency2'],
+            $gamePoints ?? ($data['currency'] === 'points' ? $data['value'] : ($data['currency2'] === 'points' ? $data['value2'] : null)), $now, $choreId, $today, $oneOff ? 1 : 0]);
     }
 
     /** Delete instances nobody has touched yet (status 'assigned') from today on — one-time chores: all of them. */

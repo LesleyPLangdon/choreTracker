@@ -114,7 +114,7 @@ final class Units
         $key = Currency::unitKey($unitId);
         $using = [];
         $queries = [
-            ['chore', 'SELECT DISTINCT title FROM chores WHERE household_id = ? AND currency = ? AND active = 1 ORDER BY title'],
+            ['chore', 'SELECT DISTINCT title FROM chores WHERE household_id = ? AND ? IN (currency, currency2) AND active = 1 ORDER BY title'],
             ['reward', 'SELECT name FROM rewards WHERE household_id = ? AND currency = ? AND active = 1 ORDER BY name'],
             ['goal', "SELECT name FROM goals WHERE household_id = ? AND currency = ? AND status IN ('requested', 'active', 'reached') ORDER BY name"],
         ];

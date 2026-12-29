@@ -15,7 +15,7 @@ final class ChoreInput
     public const MAX_SLOTS = 6;
 
     /**
-     * @return array{title:string, value:?int, currency:?string, schedule_type:string, days_of_week:int,
+     * @return array{title:string, value:?int, currency:?string, value2:?int, currency2:?string, schedule_type:string, days_of_week:int,
      *               due_date:?string, auto_approve:int, is_required:int, overdue_behavior:string,
      *               slots:list<array{id:?int,label:string,available_from:?string,due_by:?string}>}
      */
@@ -23,19 +23,15 @@ final class ChoreInput
     {
         $title = Validate::name((string) ($in['title'] ?? ''), 'Chore name', 100);
 
-        // Value: a whole number (points or a custom unit) or cents (money). No value = no currency.
-        $value = null;
-        $currency = null;
-        $rawValue = $in['value'] ?? null;
-        if ($rawValue !== null && $rawValue !== '' && $rawValue !== 0) {
-            $currency = $units->requireUsable($in['currency'] ?? null, $householdId, true, 'Choose what the value is in (points, money, or one of your units).');
-            if (!is_int($rawValue) || $rawValue < 1) {
-                throw new ApiException(422, 'The value must be a whole number greater than zero.');
-            }
-            if ($rawValue > Currency::maxChoreValue($currency)) {
-                throw new ApiException(422, 'That value is too large.');
-            }
-            $value = $rawValue;
+        // Value: a whole number (points or a custom unit) or cents (money). No value = no currency. A chore may give a
+        // second value in a different currency.
+        [$value, $currency] = self::amount($in['value'] ?? null, $in['currency'] ?? null, $units, $householdId);
+        [$value2, $currency2] = self::amount($in['value2'] ?? null, $in['currency2'] ?? null, $units, $householdId);
+        if ($value2 !== null && $value === null) {
+            throw new ApiException(422, 'Add the first value before a second one.');
+        }
+        if ($value2 !== null && $currency2 === $currency) {
+            throw new ApiException(422, 'The two values must be different kinds (for example money and Robux).');
         }
 
         // Game points: blank = follow the default. A points chore's own number is stored as "follow", so it keeps up
@@ -47,7 +43,7 @@ final class ChoreInput
         if ($gamePoints !== null && (!is_int($gamePoints) || $gamePoints < 0 || $gamePoints > 100000)) {
             throw new ApiException(422, 'Game points must be a whole number, 0 or more.');
         }
-        if ($currency === Currency::POINTS && $gamePoints === $value) {
+        if (($currency === Currency::POINTS && $gamePoints === $value) || ($currency2 === Currency::POINTS && $gamePoints === $value2)) {
             $gamePoints = null;
         }
 
@@ -87,6 +83,8 @@ final class ChoreInput
             'title' => $title,
             'value' => $value,
             'currency' => $currency,
+            'value2' => $value2,
+            'currency2' => $currency2,
             'game_points' => $gamePoints,
             'game_points_given' => array_key_exists('game_points', $in),
             'schedule_type' => $type,
@@ -97,6 +95,22 @@ final class ChoreInput
             'overdue_behavior' => $overdue,
             'slots' => self::slots($in['slots'] ?? null, $time),
         ];
+    }
+
+    /** One value and what it is in, or [null, null] for none. */
+    private static function amount(mixed $raw, mixed $currencyIn, Units $units, int $householdId): array
+    {
+        if ($raw === null || $raw === '' || $raw === 0) {
+            return [null, null];
+        }
+        $currency = $units->requireUsable($currencyIn, $householdId, true, 'Choose what the value is in (points, money, or one of your units).');
+        if (!is_int($raw) || $raw < 1) {
+            throw new ApiException(422, 'The value must be a whole number greater than zero.');
+        }
+        if ($raw > Currency::maxChoreValue($currency)) {
+            throw new ApiException(422, 'That value is too large.');
+        }
+        return [$raw, $currency];
     }
 
     /** @return list<array{id:?int,label:string,available_from:?string,due_by:?string}> */

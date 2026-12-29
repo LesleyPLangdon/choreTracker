@@ -27,20 +27,49 @@ export async function render(root, id) {
   // ---- name ----
   const title = h('input', { name: 'title', required: true, maxlength: 100, value: group?.title ?? '', autocomplete: 'off' });
 
-  // ---- value ----
-  const kind = h('select', {},
-    h('option', { value: 'none' }, 'No value'), currencyChoices().map((c) => h('option', { value: c }, currencyLabel(c))));
-  const amount = h('input', { inputmode: 'decimal', autocomplete: 'off', placeholder: '0', 'aria-label': 'Amount' });
-  if (group?.currency) {
-    kind.value = group.currency;
-    amount.value = amountToInput(group.value, group.currency);
+  // ---- value: one, plus an optional second one in another currency ----
+  function valueFields(first, currency, value, label) {
+    const kind = h('select', { 'aria-label': `${label} type` },
+      first ? h('option', { value: 'none' }, 'No value') : null,
+      currencyChoices().map((c) => h('option', { value: c }, currencyLabel(c))));
+    const amount = h('input', { inputmode: 'decimal', autocomplete: 'off', 'aria-label': `${label} amount` });
+    if (currency) {
+      kind.value = currency;
+      amount.value = amountToInput(value, currency);
+    }
+    const sync = () => {
+      amount.hidden = kind.value === 'none';
+      amount.placeholder = usesCents(kind.value) ? '0.50' : '10';
+    };
+    kind.addEventListener('change', sync);
+    sync();
+    return { kind, amount, sync, row: h('div', { class: 'inline' }, kind, amount) };
   }
-  const syncValueFields = () => {
-    amount.hidden = kind.value === 'none';
-    amount.placeholder = usesCents(kind.value) ? '0.50' : '10';
+  const main = valueFields(true, group?.currency, group?.value, 'Value');
+  const second = valueFields(false, group?.currency2, group?.value2, 'Second value');
+  let hasSecond = Boolean(group?.currency2);
+  const addSecond = h('button', { type: 'button', class: 'link' }, '+ Add a second value');
+  const removeSecond = h('button', { type: 'button', class: 'link' }, 'Remove second value');
+  const secondBox = h('div', { style: 'margin-top:8px' }, second.row, removeSecond);
+  const syncSecond = () => {
+    addSecond.hidden = hasSecond || main.kind.value === 'none';
+    secondBox.hidden = !hasSecond || main.kind.value === 'none';
   };
-  kind.addEventListener('change', syncValueFields);
-  syncValueFields();
+  addSecond.addEventListener('click', () => {
+    hasSecond = true;
+    second.kind.value = currencyChoices().find((c) => c !== main.kind.value);
+    second.sync();
+    syncSecond();
+    syncGamePoints();
+  });
+  removeSecond.addEventListener('click', () => {
+    hasSecond = false;
+    second.amount.value = '';
+    syncSecond();
+    syncGamePoints();
+  });
+  main.kind.addEventListener('change', syncSecond);
+  syncSecond();
 
   // ---- game points (only when a kid with the avatar on has this chore) ----
   const gamePoints = h('input', { inputmode: 'numeric', autocomplete: 'off', value: group?.game_points ?? '' });
@@ -141,7 +170,7 @@ export async function render(root, id) {
       if (!editing) return kidChecks.filter((l) => l.querySelector('input').checked).map((l) => kids.find((k) => String(k.id) === l.querySelector('input').value).avatar_enabled);
       return group.kids.filter((k) => applyTo === 'all' || String(k.chore_id) === applyTo).map((k) => k.avatar_on);
     };
-    const points = kind.value === 'points';
+    const points = main.kind.value === 'points' || (hasSecond && second.kind.value === 'points');
     (points ? gameSpotMore : gameSpot).append(gameBox);
     gameBox.hidden = !chosen().some(Boolean);
     gamePoints.placeholder = points ? 'Same as the points' : 'None';
@@ -155,12 +184,18 @@ export async function render(root, id) {
       if (text !== '' && !/^\d+$/.test(text)) throw new Error('Enter game points as a whole number, or leave them blank.');
       body.game_points = text === '' ? null : Number(text);
     }
-    if (kind.value !== 'none') {
-      const text = amount.value.trim();
-      const value = parseAmount(text, kind.value);
+    const read = ({ kind, amount }) => {
+      const value = parseAmount(amount.value.trim(), kind.value);
       if (value === null || value < 1) throw new Error(usesCents(kind.value) ? 'Enter the amount like 0.50 or 5.' : 'Enter the value as a whole number, like 10.');
-      body.value = value;
-      body.currency = kind.value;
+      return value;
+    };
+    if (main.kind.value !== 'none') {
+      body.value = read(main);
+      body.currency = main.kind.value;
+      if (hasSecond) {
+        body.value2 = read(second);
+        body.currency2 = second.kind.value;
+      }
     }
     if (body.schedule_type === 'daily') {
       body.days = dayBoxes.map((l) => l.querySelector('input')).filter((i) => i.checked).map((i) => Number(i.value));
@@ -184,7 +219,9 @@ export async function render(root, id) {
   const form = h('form', {},
     field('Chore', title),
     h('label', {}, 'Value'),
-    h('div', { class: 'inline' }, kind, amount),
+    main.row,
+    h('div', {}, addSecond),
+    secondBox,
     gameSpot,
     h('label', {}, 'When'),
     h('div', { class: 'row wrap' }, repeats, oneTime),
