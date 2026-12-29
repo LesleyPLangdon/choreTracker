@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Rules;
 
+use App\Avatar\Crew;
 use App\Chores\ChoreService;
 use App\Clock;
 use App\Http\ApiException;
@@ -22,7 +23,7 @@ use PDO;
  */
 final class DayRules
 {
-    public function __construct(private PDO $pdo, private Clock $clock, private Ledger $ledger, private ChoreService $chores, private Buckets $buckets) {}
+    public function __construct(private PDO $pdo, private Clock $clock, private Ledger $ledger, private ChoreService $chores, private Buckets $buckets, private Crew $crew) {}
 
     // ---- status ------------------------------------------------------------------------------------
 
@@ -86,6 +87,7 @@ final class DayRules
         } elseif ($status === 'forfeited') {
             $this->forfeitPending($householdId, $kidId, $day);
         }
+        $this->crew->check($kidId); // the avatar game: a newly unlocked day can reach a gift or a rank
         return $status;
     }
 

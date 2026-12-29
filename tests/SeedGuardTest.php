@@ -44,7 +44,7 @@ final class SeedGuardTest extends ApiTestCase
         $seeder = new Seeder($this->pdo, test_config(), $this->clock);
         $result = $seeder->seed();
         $this->assertTrue($result['created']);
-        $this->assertSame(['Alex', 'Sam'], array_keys($result['kid_links']));
+        $this->assertSame(['Alex', 'Sam', 'Riley'], array_keys($result['kid_links']));
         $this->assertFalse($seeder->seed()['created'], 'second run does nothing');
 
         [$status, $body] = $this->call('POST', '/login', ['email' => 'test@example.com', 'password' => 'Correct-Horse-42']);
@@ -85,8 +85,8 @@ final class SeedGuardTest extends ApiTestCase
         $this->assertTrue($byTitle['Feed the fish']['auto_approve']);
         $this->assertSame('Sunday', date('l', strtotime($byTitle['Rake the front yard']['due_date'])));
         $this->assertGreaterThanOrEqual($day['today'], $byTitle['Rake the front yard']['due_date']);
-        $this->assertSame(9, $this->countRows('SELECT COUNT(DISTINCT group_id) FROM chores'));
-        $this->assertSame(12, $this->countRows('SELECT COUNT(*) FROM chores'));
+        $this->assertSame(11, $this->countRows('SELECT COUNT(DISTINCT group_id) FROM chores'));
+        $this->assertSame(14, $this->countRows('SELECT COUNT(*) FROM chores'));
         $this->assertSame(1, $this->countRows("SELECT COUNT(*) FROM chores WHERE title = 'Walk the dog'"), 'money jobs are Alex\'s only');
 
         // Sam: points only, no goals or challenges.
@@ -119,7 +119,7 @@ final class SeedGuardTest extends ApiTestCase
         $seeder = new Seeder($this->pdo, test_config(), $this->clock);
         $seeder->reset();
         $this->assertSame(0, (int) $this->pdo->query('SELECT COUNT(*) FROM parents')->fetchColumn());
-        $this->assertSame(9, (int) $this->pdo->query('SELECT COUNT(*) FROM schema_migrations')->fetchColumn(), 'migration history kept');
+        $this->assertSame(10, (int) $this->pdo->query('SELECT COUNT(*) FROM schema_migrations')->fetchColumn(), 'migration history kept');
         $this->assertTrue($seeder->seed()['created']);
     }
 
@@ -127,10 +127,10 @@ final class SeedGuardTest extends ApiTestCase
     public function testDemoKidsHaveSimpleFixedLinksThatSurviveAReset(): void
     {
         $seeder = new Seeder($this->pdo, test_config(), $this->clock);
-        $this->assertSame(['Alex' => 'alex_test', 'Sam' => 'sam_test'], $seeder->seed()['kid_links']);
+        $this->assertSame(['Alex' => 'alex_test', 'Sam' => 'sam_test', 'Riley' => 'riley_test'], $seeder->seed()['kid_links']);
         $this->assertNotEmpty($this->kidToken('alex_test'));
         $seeder->reset();
-        $this->assertSame(['Alex' => 'alex_test', 'Sam' => 'sam_test'], $seeder->seed()['kid_links']);
+        $this->assertSame(['Alex' => 'alex_test', 'Sam' => 'sam_test', 'Riley' => 'riley_test'], $seeder->seed()['kid_links']);
         $this->assertNotEmpty($this->kidToken('sam_test'), 'same link after a reset');
         // Real kids still get long random links.
         [$token] = $this->registerParent('real@example.com');

@@ -75,6 +75,7 @@
   "palm-up": { "x": 295, "y": 265, "w": 156, "h": 53 }
  },
  "tintedSleeves": ["hoodie", "cardigan", "fleece", "puffer"],
+ "ownEraseSleeves": ["puffer", "denim", "striped"],
  "ranks": [
   { "name": "Deckhand", "days": 0 },
   { "name": "Able Sailor", "days": 7 },

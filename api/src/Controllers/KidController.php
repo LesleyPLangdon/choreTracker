@@ -31,10 +31,11 @@ final class KidController extends BaseController
         $pin = Validate::pin((string) $r->input('pin', ''));
         $link = Tokens::generate('kl_');
         $now = $this->clock->nowSql();
+        $avatarOn = $r->input('avatar_enabled') === false ? 0 : 1; // new kids start on
         $this->pdo->prepare(
-            'INSERT INTO kids (household_id, nickname, avatar, pin_hash, link_token_hash, active, created_at, updated_at)
-             VALUES (?, ?, ?, ?, ?, 1, ?, ?)'
-        )->execute([$ctx['household_id'], $nickname, $avatar, password_hash($pin, PASSWORD_DEFAULT), Tokens::hash($link), $now, $now]);
+            'INSERT INTO kids (household_id, nickname, avatar, avatar_enabled, avatar_enabled_at, pin_hash, link_token_hash, active, created_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?)'
+        )->execute([$ctx['household_id'], $nickname, $avatar, $avatarOn, $avatarOn ? $now : null, password_hash($pin, PASSWORD_DEFAULT), Tokens::hash($link), $now, $now]);
         $kid = $this->find($ctx['household_id'], (int) $this->pdo->lastInsertId());
         return new Response(201, ['kid' => $this->kidJson($kid), 'link_token' => $link]);
     }
@@ -45,8 +46,11 @@ final class KidController extends BaseController
         $kid = $this->find($ctx['household_id'], (int) $p['id']);
         $nickname = $r->input('nickname') !== null ? Validate::name($r->str('nickname'), 'Nickname', 30) : $kid['nickname'];
         $avatar = $r->input('avatar') !== null ? Validate::avatar($r->str('avatar')) : $kid['avatar'];
-        $this->pdo->prepare('UPDATE kids SET nickname = ?, avatar = ?, updated_at = ? WHERE id = ?')
-            ->execute([$nickname, $avatar, $this->clock->nowSql(), $kid['id']]);
+        $on = $r->input('avatar_enabled') !== null ? ($r->input('avatar_enabled') === true ? 1 : 0) : (int) $kid['avatar_enabled'];
+        $now = $this->clock->nowSql();
+        // The first time it is turned on is remembered for good: only approvals after that count (a fresh start).
+        $this->pdo->prepare('UPDATE kids SET nickname = ?, avatar = ?, avatar_enabled = ?, avatar_enabled_at = ?, updated_at = ? WHERE id = ?')
+            ->execute([$nickname, $avatar, $on, $kid['avatar_enabled_at'] ?? ($on ? $now : null), $now, $kid['id']]);
         return new Response(200, ['kid' => $this->kidJson($this->find($ctx['household_id'], (int) $kid['id']))]);
     }
 
@@ -112,6 +116,7 @@ final class KidController extends BaseController
             'id' => (int) $k['id'],
             'nickname' => $k['nickname'],
             'avatar' => $k['avatar'],
+            'avatar_enabled' => (bool) $k['avatar_enabled'],
             'active' => (bool) $k['active'],
             'locked' => $locked,
             'locked_until' => $locked ? $k['locked_until'] : null,

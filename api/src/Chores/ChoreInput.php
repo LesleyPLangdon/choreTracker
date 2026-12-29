@@ -38,6 +38,19 @@ final class ChoreInput
             $value = $rawValue;
         }
 
+        // Game points: blank = follow the default. A points chore's own number is stored as "follow", so it keeps up
+        // when the points change. Left out of the request entirely, an edit keeps what the chore had.
+        $gamePoints = $in['game_points'] ?? null;
+        if ($gamePoints === '') {
+            $gamePoints = null;
+        }
+        if ($gamePoints !== null && (!is_int($gamePoints) || $gamePoints < 0 || $gamePoints > 100000)) {
+            throw new ApiException(422, 'Game points must be a whole number, 0 or more.');
+        }
+        if ($currency === Currency::POINTS && $gamePoints === $value) {
+            $gamePoints = null;
+        }
+
         $type = $in['schedule_type'] ?? 'daily';
         if (!in_array($type, ['daily', 'one_off'], true)) {
             throw new ApiException(422, 'Choose "repeats" or "one time".');
@@ -74,6 +87,8 @@ final class ChoreInput
             'title' => $title,
             'value' => $value,
             'currency' => $currency,
+            'game_points' => $gamePoints,
+            'game_points_given' => array_key_exists('game_points', $in),
             'schedule_type' => $type,
             'days_of_week' => $mask,
             'due_date' => $dueDate,
