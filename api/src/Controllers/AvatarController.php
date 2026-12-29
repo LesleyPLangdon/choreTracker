@@ -68,8 +68,9 @@ final class AvatarController extends BaseController
             return new Response(200, ['on' => false]);
         }
         $this->sv->crew->check($kidId);
+        $time = $this->sv->chores->householdTime($ctx['household_id']);
         return new Response(200, ['on' => true] + $this->state($kidId) + [
-            'activity' => $this->sv->crew->activity($kidId),
+            'activity' => array_map(fn ($a) => $a + ['at_local' => $time->utcToLocal($a['at'])], $this->sv->crew->activity($kidId)),
             'purchases' => $this->sv->shop->purchases($kidId),
             'price_guide' => $this->sv->catalog->priceGuide(),
         ]);

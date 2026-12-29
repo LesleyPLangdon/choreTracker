@@ -244,9 +244,10 @@ final class Crew
                 continue;
             }
             [$type, $key] = explode(':', $m . ':');
+            $gift = $type === 'gift' ? mb_strtolower($this->catalog->name($key)) : '';
             $text = match ($type) {
                 'avatar' => 'Your avatar is ready to build!',
-                'gift' => 'New gift: ' . mb_strtolower($this->catalog->name($key)) . '!',
+                'gift' => 'New gift: ' . (preg_match('/^[aeiou]/', $gift) ? 'an ' : 'a ') . $gift . '!',
                 'rank' => 'You made ' . $this->catalog->rankName((int) $key) . '!',
                 default => 'You earned a star!',
             };

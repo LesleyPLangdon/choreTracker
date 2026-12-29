@@ -254,3 +254,28 @@ the units that kid uses.
 **Activity list.** Built on request from the last 30 days of ledger entries, grouped by `batch_id` (older entries without one are
 grouped by type, day and time) and worded from `action`; nothing is stored as text.
 
+
+## Avatar and shop (Phase 6 part 1, migration `010`)
+
+| Table / column | Purpose |
+|---|---|
+| `kids.avatar_enabled`, `avatar_enabled_at` | The parent's switch (existing kids: off; new kids: on). `avatar_enabled_at` is when it was first turned on and is never cleared: only approvals after it count. (`kids.avatar` is still the emoji, called "Little figure" on screen.) |
+| `chores.game_points` | A number a parent typed, or NULL to follow the default (a points chore gives its points; other chores give none). |
+| `chore_instances.game_points`, `counts_for_day` | Snapshot of the effective game points; the household day an approval counts toward rank (cleared on undo). |
+| `game_point_entries` | **Append-only** history: `earn`, `earn_undone`, `purchase`, `refund`, `adjust`. The balance is the sum. Never part of `ledger_entries`. |
+| `kid_purchases` | What was bought and the price paid. `item_key` is a catalog key or `fantasy`. A refund sets `refunded_at`. |
+| `kid_milestones` | `avatar`, `gift:<item>`, `rank:<n>`, `star:<n>`; `seen_at` (the one-time message), `revoked_at` (a parent lowered the rank). |
+| `rank_day_adjustments` | A parent's + or − days, with a note. |
+| `kid_looks` | The saved avatar as JSON. Colors are stored per item. |
+
+The catalog (`api/data/avatar-catalog.json`) is not in the database: items, prices, ranks, colors and poses are read from it.
+
+**Rules** (`App\Avatar\Crew` earns, `App\Avatar\Shop` spends and saves):
+- Every approval route goes through `InstanceService::onApproved`, once per approval. Undo takes the game points back; the
+  balance may go below zero only that way. A forfeited day keeps its game points but is not a rank day.
+- A rank day is an **unlocked** day with at least one approved chore, plus parent adjustments. Milestones are written down
+  when reached and kept; only a parent removing days can lower a rank (gifts and purchases stay).
+- The first approved chore (or a parent adding days) opens the avatar.
+- Free items are owned by rule, gifts by milestone, the rest by purchase. Buying, refunding and saving lock the kid first;
+  the price always comes from the catalog.
+- Availability is one check: `Money\Plans::allowsAvatar` (yes on every plan for now).

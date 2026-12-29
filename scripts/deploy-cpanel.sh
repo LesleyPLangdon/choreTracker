@@ -41,7 +41,7 @@ if [ -f "$WEB_DIR/.htaccess" ]; then
   KEEP_HTACCESS="$(mktemp)"
   cp -p "$WEB_DIR/.htaccess" "$KEEP_HTACCESS"
 fi
-rm -rf "${WEB_DIR:?}/js" "${WEB_DIR:?}/css" "${WEB_DIR:?}/api"
+rm -rf "${WEB_DIR:?}/js" "${WEB_DIR:?}/css" "${WEB_DIR:?}/api" "${WEB_DIR:?}/avatar"
 cp -R "$SRC/web/." "$WEB_DIR/"
 if [ -n "$KEEP_HTACCESS" ]; then
   cp -p "$KEEP_HTACCESS" "$WEB_DIR/.htaccess"
