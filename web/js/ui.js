@@ -260,7 +260,7 @@ export function formDialog({ title, intro, fields, submitLabel = 'Save', onSubmi
         return { f, read: () => boxes.map((b) => b.querySelector('input')).filter((i) => i.checked).map((i) => i.value),
           node: h('div', {}, h('label', {}, f.label), h('div', { class: 'checks' }, boxes), f.hint ? h('p', { class: 'hint', style: 'margin:4px 0 0' }, f.hint) : null) };
       }
-      const el = h('input', { name: f.name, type: f.type || 'text', value: f.value ?? '', placeholder: f.placeholder || '', autocomplete: 'off', inputmode: f.inputmode, maxlength: f.maxlength });
+      const el = h('input', { name: f.name, type: f.type || 'text', value: f.value ?? '', placeholder: f.placeholder || '', autocomplete: f.autocomplete || 'off', inputmode: f.inputmode, maxlength: f.maxlength });
       return { f, el, read: () => el.value, node: field(f.label, el) };
     });
     const form = h('form', {},

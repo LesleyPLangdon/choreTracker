@@ -14,6 +14,7 @@ use App\Controllers\InviteController;
 use App\Controllers\KidAuthController;
 use App\Controllers\KidController;
 use App\Controllers\MoneyController;
+use App\Controllers\PasswordController;
 use App\Controllers\RewardController;
 use App\Controllers\RulesController;
 use App\Controllers\UnitController;
@@ -22,6 +23,8 @@ use App\Http\ApiException;
 use App\Http\Request;
 use App\Http\Response;
 use App\Http\Router;
+use App\Mail\Mailer;
+use App\Mail\PhpMailer;
 use App\Rules\Settler;
 use PDO;
 
@@ -32,9 +35,13 @@ final class App
     public readonly Services $services;
     public readonly Settler $settler;
     private Router $router;
+    private ?Mailer $mailer;
 
-    public function __construct(public readonly PDO $pdo, public readonly Config $config, public readonly Clock $clock)
+    public function __construct(public readonly PDO $pdo, public readonly Config $config, public readonly Clock $clock, ?Mailer $mailer = null)
     {
+        // No sending address in config.php = no password emails (tests pass their own mailer).
+        $from = (string) $config->get('mail_from', '');
+        $this->mailer = $mailer ?? (filter_var($from, FILTER_VALIDATE_EMAIL) ? new PhpMailer($from) : null);
         $this->auth = new Auth($pdo, $clock);
         $this->router = new Router();
         $this->routes();
@@ -121,6 +128,7 @@ final class App
         $args = [$this->pdo, $this->config, $this->clock, $this->auth];
         $account = new AccountController(...$args);
         $household = new HouseholdController(...$args);
+        $password = new PasswordController(...$args, ...[$this->mailer]);
         $invites = new InviteController(...$args);
         $kids = new KidController(...$args);
         $kidAuth = new KidAuthController(...$args);
@@ -143,6 +151,9 @@ final class App
         $r->add('POST', '/login', [$account, 'login']);
         $r->add('POST', '/logout', [$account, 'logout']);
         $r->add('GET', '/me', [$account, 'me']);
+        $r->add('POST', '/account/password', [$password, 'change']);
+        $r->add('POST', '/password/forgot', [$password, 'forgot']);
+        $r->add('POST', '/password/reset', [$password, 'reset']);
 
         $r->add('GET', '/household', [$household, 'show']);
         $r->add('PUT', '/household', [$household, 'update']);

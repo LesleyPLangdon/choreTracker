@@ -13,6 +13,11 @@ return [
     // The test site's public address (used when scripts print kid links).
     'app_url' => 'https://test.example.com',
 
+    // The address "Forgot your password?" emails come from, e.g. 'hello@yourdomain.com' (create it in cPanel ->
+    // Email Accounts, on the same domain as the site). Leave empty and the app sends no email. app_url above must
+    // be right, because the link in the email is built from it.
+    'mail_from' => '',
+
     // true ONLY on the test site. The seed and reset scripts refuse to run
     // unless this is true, so they can never touch a real family's data.
     'is_test_site' => false,
